@@ -278,7 +278,7 @@ export const es: Translations = {
     licenseKeyLabel: 'Tu clave de licencia',
     copyKey: 'Copiar clave',
     copied: '¡Copiado!',
-    mobileAppA: '¡Ya lo estás usando! Tu clave Pro también funciona en skrabblekeeper.com.',
+    mobileAppA: '¡Ya la estás usando! Tu clave Pro también funciona en skrabblekeeper.com.',
     privacyPolicy: 'Política de privacidad',
     support: 'Soporte',
     offline: 'Estás sin conexión. Algunas funciones no están disponibles.',
