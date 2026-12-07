@@ -3,8 +3,10 @@
 CREATE TABLE IF NOT EXISTS licenses (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
   license_key TEXT UNIQUE NOT NULL,
-  email TEXT NOT NULL,
+  email TEXT, -- null for App Store / Google Play purchases
   stripe_payment_id TEXT,
+  source TEXT NOT NULL DEFAULT 'stripe', -- 'stripe' | 'app_store' | 'play_store'
+  store_transaction_id TEXT UNIQUE,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 

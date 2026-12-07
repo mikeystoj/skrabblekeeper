@@ -20,7 +20,8 @@ export async function POST(request: NextRequest) {
     if (licenseData) {
       return NextResponse.json({
         valid: true,
-        email: licenseData.email,
+        email: licenseData.email ?? null,
+        source: licenseData.source,
         activatedAt: licenseData.createdAt,
       });
     }

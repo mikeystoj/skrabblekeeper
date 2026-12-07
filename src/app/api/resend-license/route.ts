@@ -8,7 +8,7 @@ export async function POST(request: NextRequest) {
 
     console.log('Resend license request for email:', email);
 
-    if (!email || !email.includes('@')) {
+    if (!email || typeof email !== 'string' || !email.includes('@')) {
       return NextResponse.json(
         { error: 'Valid email is required' },
         { status: 400 }

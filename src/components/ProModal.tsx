@@ -17,7 +17,7 @@ interface ProModalProps {
 type View = 'main' | 'activate' | 'purchase' | 'resend';
 
 export function ProModal({ isOpen, onClose }: ProModalProps) {
-  const { isPro, licenseEmail, activatePro, deactivatePro } = usePro();
+  const { isPro, licenseEmail, licenseSource, activatePro, deactivatePro } = usePro();
   const { t } = useLanguage();
   const [view, setView] = useState<View>('main');
   const [email, setEmail] = useState('');
@@ -86,7 +86,11 @@ export function ProModal({ isOpen, onClose }: ProModalProps) {
       const data = await response.json();
 
       if (data.valid) {
-        activatePro(licenseKey.trim().toUpperCase(), data.email);
+        activatePro(
+          licenseKey.trim().toUpperCase(),
+          typeof data.email === 'string' ? data.email : null,
+          data.source,
+        );
         setView('main');
       } else {
         setError(data.error || 'Invalid license key');
@@ -160,7 +164,12 @@ export function ProModal({ isOpen, onClose }: ProModalProps) {
               <h2 className="text-lg font-bold text-[#f5f0e8]">{t.proModal.proActive}</h2>
             </div>
             <p className="text-sm text-[#f5f0e8]/60 mt-1">
-              {licenseEmail}
+              {licenseEmail ||
+                (licenseSource === 'play_store'
+                  ? t.app.purchasedPlayStore
+                  : licenseSource === 'app_store'
+                    ? t.app.purchasedAppStore
+                    : '')}
             </p>
           </div>
 
