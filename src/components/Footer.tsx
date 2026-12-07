@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useLanguage } from '@/context/LanguageContext';
 
 export function Footer() {
@@ -30,6 +31,15 @@ export function Footer() {
           >
             @skrabblekeeper
           </a>
+        </p>
+        <p className="text-[#1e3a5f]/40 text-xs mt-2">
+          <Link href="/privacy" className="font-medium text-[#1e3a5f]/60 hover:text-[#1e3a5f] transition-colors">
+            Privacy
+          </Link>
+          {' '}•{' '}
+          <Link href="/support" className="font-medium text-[#1e3a5f]/60 hover:text-[#1e3a5f] transition-colors">
+            Support
+          </Link>
         </p>
       </div>
     </footer>

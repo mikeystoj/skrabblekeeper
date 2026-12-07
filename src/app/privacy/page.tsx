@@ -1,0 +1,88 @@
+import type { Metadata } from 'next';
+import { ArticleShell } from '@/components/ArticleShell';
+import { pageMetadata } from '@/lib/seo';
+import { SUPPORT_EMAIL } from '@/lib/site';
+
+const PATH = '/privacy';
+const TITLE = 'Privacy Policy - Skrabble Keeper';
+const DESCRIPTION =
+  'How Skrabble Keeper handles your data: no accounts, scores stored on your device, and what is shared if you buy Pro.';
+
+export const metadata: Metadata = pageMetadata({ path: PATH, title: TITLE, description: DESCRIPTION });
+
+export default function PrivacyPage() {
+  return (
+    <ArticleShell path={PATH} title={TITLE}>
+      <h1 className="text-2xl sm:text-3xl font-bold">Privacy Policy</h1>
+      <p className="text-sm text-[#1e3a5f]/60">Last updated: 7 December 2026</p>
+      <p>
+        This policy covers the Skrabble Keeper website and the Skrabble Keeper mobile app for iOS and Android.
+        The short version: there are no accounts, no ads, and we do not sell your data.
+      </p>
+
+      <h2>No accounts</h2>
+      <p>You do not need to sign up or log in to use Skrabble Keeper.</p>
+
+      <h2>What stays on your device</h2>
+      <p>
+        Your current game, including player names, words and scores, is stored locally on your device (in your
+        browser&apos;s local storage on the web, or in the app&apos;s storage on mobile). We do not receive it
+        and it is removed if you clear your browser data or uninstall the app.
+      </p>
+
+      <h2>Pro: settings, players and game history</h2>
+      <p>
+        If you buy Pro, your settings, saved players and game history are stored on our servers (hosted on
+        Supabase) and linked to your license key, so they follow you across devices. They are not linked to a
+        name or an account.
+      </p>
+
+      <h2>Anonymous game statistics</h2>
+      <p>
+        When a game is completed, we receive anonymous aggregate statistics such as the number of games, totals
+        and the highest-scoring word. They contain no player names and are not linked to you or your device.
+      </p>
+
+      <h2>Word checker (Pro)</h2>
+      <p>
+        When you use the Pro word checker, the word you check is sent to a third-party dictionary service
+        (RapidAPI) to look it up. No other information is sent with it.
+      </p>
+
+      <h2>Purchases</h2>
+      <ul className="list-disc pl-5 space-y-2 text-[#1e3a5f]/80">
+        <li>
+          <strong>Website:</strong> payments are handled by Stripe. We collect your email address so we can send
+          you your license key. We never see your card details.
+        </li>
+        <li>
+          <strong>iOS and Android apps:</strong> purchases are handled by Apple or Google and managed through
+          RevenueCat to confirm your Pro entitlement. We do not collect your email address for app purchases.
+        </li>
+      </ul>
+
+      <h2>Website analytics</h2>
+      <p>
+        The website uses Vercel Web Analytics, a privacy-friendly service that measures page views without
+        cookies and without tracking you across sites.
+      </p>
+
+      <h2>No ads, no selling data</h2>
+      <p>
+        Skrabble Keeper shows no advertising and contains no advertising or cross-app tracking. We do not sell
+        or share your data for marketing.
+      </p>
+
+      <h2>Children</h2>
+      <p>
+        Skrabble Keeper is suitable for all ages. We do not knowingly collect personal data from children.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        Questions or requests about your data? Email{' '}
+        <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-2">{SUPPORT_EMAIL}</a>.
+      </p>
+    </ArticleShell>
+  );
+}

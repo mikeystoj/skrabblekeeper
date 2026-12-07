@@ -33,5 +33,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  return [...landingPages, ...guides];
+  const legal = ['/privacy', '/support'].map((path) => ({
+    url: absolute(path),
+    lastModified,
+    changeFrequency: 'yearly' as const,
+    priority: 0.3,
+  }));
+
+  return [...landingPages, ...guides, ...legal];
 }
