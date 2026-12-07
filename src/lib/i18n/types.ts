@@ -290,6 +290,7 @@ export interface Translations {
     copyKey: string;
     copied: string;
     mobileAppA: string;
+    dataA: string;
     privacyPolicy: string;
     support: string;
     offline: string;

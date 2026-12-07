@@ -40,10 +40,10 @@ Score Keeper for Word Games
 **Short description** (Google only, max 80):
 
 ```
-Fast score keeper for word board games: tap tiles, get the score, no maths.
+Fast score keeper for word board games. Type a word, get the score. No maths.
 ```
 
-75 characters.
+77 characters.
 
 **Promotional text** (Apple only, max 170, can be changed any time without a new review):
 
@@ -65,7 +65,7 @@ repeated here.
 ## Description
 
 Same text for both stores (Apple max 4,000, Google "Full description" max 4,000).
-1,726 characters. It deliberately says nothing about where else Pro can be bought or what it
+1,712 characters. It deliberately says nothing about where else Pro can be bought or what it
 costs outside the store (store rules).
 
 ```
@@ -85,11 +85,11 @@ BUILT FOR GAME NIGHT
 KEEPER PRO (ONE-TIME PURCHASE)
 Unlock everything with a single in-app purchase. No subscription.
 • Dictionary validation: check whether a word is valid
-• Word helper and word lookup
 • Game history: track all your games
 • Saved players for quick setup
 • Letter sets for multiple languages
 • Turn timer for competitive play
+• No future ads
 • Your settings and history follow your Pro license key to other devices
 
 Already bought Pro? Tap Restore Purchases on a new phone and your history comes back. If you have a Skrabble Keeper license key, you can enter it in the app too.
@@ -179,6 +179,9 @@ data from this app"**, then tick only these:
 Everything else: **not collected**. In particular:
 - Contact Info (name, email, phone): **not collected** in the app. App purchases do not collect
   an email. (The website's email for web purchases is outside the app.)
+- Player names typed in to set up a game (first names or nicknames) are part of the game
+  content above (User Content), not Contact Info: they aren't used to contact anyone or tied to
+  a real identity.
 - Financial Info (card details): **not collected**. Apple handles payment.
 - Location, Contacts, Health, Browsing/Search History, Sensitive Info: **not collected**.
 - Usage Data / Diagnostics (crash data, performance data): **not collected**. The app has no
@@ -217,6 +220,7 @@ data on our behalf as service providers, which Google's form does not count as s
 Not collected: location, personal info (name, email, address, phone), messages, photos/videos,
 audio, health, contacts, calendar, files, web browsing, app info and performance (crash logs,
 diagnostics), and advertising IDs.
+Player names typed for a game are game content (App activity), not "Personal info → Name".
 
 No ads: answer **No** to "Does your app contain ads?".
 

@@ -144,12 +144,17 @@ requests (the website itself is unaffected).
 4. Check:
    - `https://www.skrabblekeeper.com/privacy` shows the privacy policy.
    - `https://www.skrabblekeeper.com/support` shows the support page.
-   - In a terminal:
+   - In a terminal, check that the secret key works:
      ```bash
      curl -i -X POST https://www.skrabblekeeper.com/api/app-license \
-       -H 'Content-Type: application/json' -d '{}'
+       -H 'Content-Type: application/json' -d '{"appUserId":"setup-check"}'
      ```
-     It should return `HTTP/2 400` with `{"error":"appUserId is required"}`.
+     - `HTTP/2 403` with `{"error":"No active Pro purchase"}`: **the key works** (the server
+       reached RevenueCat, and the made-up user `setup-check` has no purchase, as expected).
+       RevenueCat may list `setup-check` as a customer afterwards; that's harmless.
+     - `HTTP/2 500` with `{"error":"Failed to issue license"}`: the key is **missing or wrong**.
+       Re-check `REVENUECAT_SECRET_API_KEY` (the secret v1 key, `sk_…`, not a public `appl_`/
+       `goog_` key), save it, and **redeploy**, then run the check again.
 
 ---
 
@@ -324,8 +329,7 @@ eas env:create --name EXPO_PUBLIC_RC_ANDROID_KEY --value goog_XXXXXXXX \
 eas env:list --environment production   # check all five are there
 ```
 
-(Newer EAS CLI versions call this command `eas env:set`; `env:create` still works. Use
-`plaintext`, not `secret`: `EXPO_PUBLIC_*` values are built into the app and are public
+(Use `plaintext`, not `secret`: `EXPO_PUBLIC_*` values are built into the app and are public
 anyway.)
 
 For running locally with `npx expo start`, copy `mobile/.env.example` to `mobile/.env` and fill
@@ -534,7 +538,7 @@ Test on real devices with the production/TestFlight/internal-testing build:
          "appleTeamId": "AB12CD34EF"
        },
        "android": {
-         "serviceAccountKeyPath": "../../secrets/skrabble-play-service-account.json",
+         "serviceAccountKeyPath": "/Users/YOU/secrets/skrabble-play-service-account.json",
          "track": "internal"
        }
      }
@@ -542,8 +546,9 @@ Test on real devices with the production/TestFlight/internal-testing build:
    ```
 
    `ascAppId` is the Apple ID number from step 10; `appleTeamId` is your Team ID from step 1;
-   `serviceAccountKeyPath` points to the Google service-account JSON **outside the repo** (it
-   needs Release permissions, step 14). Keep `track` as `internal` at first; promote to
+   `serviceAccountKeyPath` is the **absolute path** to the Google service-account JSON, kept
+   **outside the repo** (for example in a `secrets` folder in your home directory; on a Mac,
+   drag the file into Terminal to see its full path). It needs Release permissions, step 14. Keep `track` as `internal` at first; promote to
    closed / production in Play Console.
 
 2. Submit the latest builds:

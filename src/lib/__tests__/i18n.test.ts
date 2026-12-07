@@ -8,7 +8,7 @@ describe('app i18n section', () => {
   it('has exactly the expected keys in en', () => {
     expect(Object.keys(enApp ?? {}).sort()).toEqual(
       [
-        'copied', 'copyKey', 'haveLicenseKey', 'licenseKeyLabel', 'mobileAppA',
+        'copied', 'copyKey', 'dataA', 'haveLicenseKey', 'licenseKeyLabel', 'mobileAppA',
         'noPurchaseToRestore', 'offline', 'privacyPolicy', 'proBanner',
         'purchaseFailed', 'purchasePending', 'purchaseReceivedSyncFailed', 'purchasedAppStore',
         'purchasedPlayStore', 'restorePurchases', 'restoring', 'support',

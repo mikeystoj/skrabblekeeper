@@ -24,7 +24,7 @@ export function InfoModal({ isOpen, onClose }: { isOpen: boolean; onClose: () =>
   // Web-license framing (refund, device limit) is omitted in the app; the app answer replaces the web-app one.
   const faqItems = [
     { q: info.faq.licenseQ, a: info.faq.licenseA },
-    { q: info.faq.dataQ, a: info.faq.dataA },
+    { q: info.faq.dataQ, a: t.app.dataA },
     { q: info.faq.mobileAppQ, a: t.app.mobileAppA },
     { q: info.faq.whyKQ, a: info.faq.whyKA },
   ];

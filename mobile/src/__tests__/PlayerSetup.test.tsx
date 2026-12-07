@@ -106,4 +106,7 @@ it('Info FAQ shows the app answer and no price text', async () => {
   expect(screen.getByText(/Your Pro key also works on skrabblekeeper.com/)).toBeTruthy();
   expect(screen.queryByText(/\$/)).toBeNull();
   expect(screen.queryByText('Can I get a refund?')).toBeNull();
+  // The data answer matches the app privacy answers (no email for app purchases).
+  expect(screen.getByText(/App purchases collect no email/)).toBeTruthy();
+  expect(screen.queryByText(/Just your email linked to your license key/)).toBeNull();
 });
