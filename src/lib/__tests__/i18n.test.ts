@@ -5,8 +5,16 @@ describe('app i18n section', () => {
   const enApp = getTranslations('en').app;
   const keys = Object.keys(enApp ?? {});
 
-  it('has the expected keys in en', () => {
-    expect(keys.length).toBeGreaterThan(0);
+  it('has exactly the expected keys in en', () => {
+    expect(Object.keys(enApp ?? {}).sort()).toEqual(
+      [
+        'copied', 'copyKey', 'haveLicenseKey', 'licenseKeyLabel', 'mobileAppA',
+        'noPurchaseToRestore', 'offline', 'privacyPolicy', 'proBanner',
+        'purchaseFailed', 'purchasePending', 'purchasedAppStore',
+        'purchasedPlayStore', 'restorePurchases', 'restoring', 'support',
+        'unlockPro',
+      ].sort(),
+    );
   });
 
   for (const { code } of SUPPORTED_LANGUAGES) {
