@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { usePro } from '@/context/ProContext';
+import { usePro, normalizeLicenseSource } from '@/context/ProContext';
 import { useLanguage } from '@/context/LanguageContext';
 import {
   CheckIcon,
@@ -89,7 +89,7 @@ export function ProModal({ isOpen, onClose }: ProModalProps) {
         activatePro(
           licenseKey.trim().toUpperCase(),
           typeof data.email === 'string' ? data.email : null,
-          data.source,
+          normalizeLicenseSource(data.source),
         );
         setView('main');
       } else {

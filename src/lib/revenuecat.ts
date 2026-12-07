@@ -51,6 +51,8 @@ export async function fetchSubscriber(appUserId: string, secretKey: string): Pro
     `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(appUserId)}`,
     { headers: { Authorization: `Bearer ${secretKey}`, 'Content-Type': 'application/json' }, cache: 'no-store' },
   );
+  // An unknown app user has no purchases: treat as "nothing found", not a failure
+  if (res.status === 404) return null;
   if (!res.ok) throw new Error(`RevenueCat responded ${res.status}`);
   return res.json();
 }

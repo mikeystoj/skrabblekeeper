@@ -48,10 +48,17 @@ describe('POST /api/app-license', () => {
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({ error: 'No active Pro purchase' });
   });
+  it('403 when RevenueCat has no subscriber (fetchSubscriber returns null)', async () => {
+    vi.mocked(fetchSubscriber).mockResolvedValue(null);
+    const res = await POST(req({ appUserId: 'u1' }));
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: 'No active Pro purchase' });
+  });
   it('returns the existing key without storing', async () => {
     vi.mocked(getLicenseByStoreTransaction).mockResolvedValue('SK-OLD0-OLD0-OLD0');
     const res = await POST(req({ appUserId: 'u1' }));
     expect(await res.json()).toEqual({ licenseKey: 'SK-OLD0-OLD0-OLD0' });
+    expect(getLicenseByStoreTransaction).toHaveBeenCalledWith('TX1');
     expect(storeLicenseKey).not.toHaveBeenCalled();
   });
   it('stores a new license for a new transaction', async () => {

@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { getSupabase } from '@/lib/supabase';
 
+// Duplicated from lib/license.ts on purpose: that module pulls in the server-only admin client.
 export type LicenseSource = 'stripe' | 'app_store' | 'play_store';
 
 export interface ProSettings {
@@ -57,6 +58,10 @@ const defaultSettings: ProSettings = {
   savedPlayers: [], // Empty by default
 };
 
+export function normalizeLicenseSource(value: unknown): LicenseSource {
+  return value === 'app_store' || value === 'play_store' ? value : 'stripe';
+}
+
 const ProContext = createContext<ProContextType | undefined>(undefined);
 
 export function ProProvider({ children }: { children: ReactNode }) {
@@ -100,7 +105,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
       setIsPro(true);
       setLicenseKey(storedKey);
       setLicenseEmail(storedEmail);
-      setLicenseSource(storedSource === 'app_store' || storedSource === 'play_store' ? storedSource : 'stripe');
+      setLicenseSource(normalizeLicenseSource(storedSource));
       
       // Load settings from Supabase
       loadSettings(storedKey);
@@ -111,11 +116,11 @@ export function ProProvider({ children }: { children: ReactNode }) {
     const safeEmail = typeof email === 'string' ? email : '';
     localStorage.setItem('skrabble_pro_license', key);
     localStorage.setItem('skrabble_pro_email', safeEmail);
-    localStorage.setItem('skrabble_pro_source', source);
+    localStorage.setItem('skrabble_pro_source', normalizeLicenseSource(source));
     setIsPro(true);
     setLicenseKey(key);
     setLicenseEmail(safeEmail);
-    setLicenseSource(source);
+    setLicenseSource(normalizeLicenseSource(source));
     loadSettings(key);
   };
 
