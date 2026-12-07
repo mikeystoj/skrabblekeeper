@@ -281,6 +281,7 @@ export interface Translations {
     purchasePending: string;
     noPurchaseToRestore: string;
     purchaseFailed: string;
+    purchaseReceivedSyncFailed: string;
     purchasedAppStore: string;
     purchasedPlayStore: string;
     haveLicenseKey: string;

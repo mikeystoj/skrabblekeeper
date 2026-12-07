@@ -22,7 +22,11 @@ process.env.EXPO_PUBLIC_RC_ANDROID_KEY = 'goog_test';
 
 // RevenueCat: no native module in Jest. Default: no entitlement, a lifetime package in `default`.
 jest.mock('react-native-purchases', () => {
-  const PURCHASES_ERROR_CODE = { PURCHASE_CANCELLED_ERROR: '1', PAYMENT_PENDING_ERROR: '20' };
+  const PURCHASES_ERROR_CODE = {
+    PURCHASE_CANCELLED_ERROR: '1',
+    PRODUCT_ALREADY_PURCHASED_ERROR: '6',
+    PAYMENT_PENDING_ERROR: '20',
+  };
   const noEntitlement = { originalAppUserId: '$RCAnonymousID:test', entitlements: { active: {} } };
   const pkg = { identifier: '$rc_lifetime', packageType: 'LIFETIME', product: { priceString: '$9.99' } };
   const Purchases = {
@@ -34,6 +38,8 @@ jest.mock('react-native-purchases', () => {
     purchasePackage: jest.fn(async () => ({ customerInfo: noEntitlement })),
     restorePurchases: jest.fn(async () => noEntitlement),
     getCustomerInfo: jest.fn(async () => noEntitlement),
+    addCustomerInfoUpdateListener: jest.fn(),
+    removeCustomerInfoUpdateListener: jest.fn(() => true),
     PURCHASES_ERROR_CODE,
   };
   return { __esModule: true, default: Purchases, PURCHASES_ERROR_CODE };

@@ -271,6 +271,7 @@ export const en: Translations = {
     purchasePending: 'Waiting for approval. Pro unlocks once the purchase is approved.',
     noPurchaseToRestore: 'No previous Pro purchase was found for this store account.',
     purchaseFailed: 'The purchase could not be completed. Please try again.',
+    purchaseReceivedSyncFailed: 'Purchase received! Tap Restore Purchases to finish unlocking Pro.',
     purchasedAppStore: 'Purchased in the App Store',
     purchasedPlayStore: 'Purchased on Google Play',
     haveLicenseKey: 'I already have a license key',

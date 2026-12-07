@@ -10,7 +10,7 @@ describe('app i18n section', () => {
       [
         'copied', 'copyKey', 'haveLicenseKey', 'licenseKeyLabel', 'mobileAppA',
         'noPurchaseToRestore', 'offline', 'privacyPolicy', 'proBanner',
-        'purchaseFailed', 'purchasePending', 'purchasedAppStore',
+        'purchaseFailed', 'purchasePending', 'purchaseReceivedSyncFailed', 'purchasedAppStore',
         'purchasedPlayStore', 'restorePurchases', 'restoring', 'support',
         'unlockPro',
       ].sort(),

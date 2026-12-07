@@ -271,6 +271,7 @@ export const fr: Translations = {
     purchasePending: 'En attente d\'approbation. Pro sera débloqué une fois l\'achat approuvé.',
     noPurchaseToRestore: 'Aucun achat Pro précédent n\'a été trouvé pour ce compte de la boutique.',
     purchaseFailed: 'L\'achat n\'a pas pu être finalisé. Veuillez réessayer.',
+    purchaseReceivedSyncFailed: 'Achat reçu ! Touchez « Restaurer les achats » pour finir de débloquer Pro.',
     purchasedAppStore: 'Acheté sur l\'App Store',
     purchasedPlayStore: 'Acheté sur Google Play',
     haveLicenseKey: 'J\'ai déjà une clé de licence',

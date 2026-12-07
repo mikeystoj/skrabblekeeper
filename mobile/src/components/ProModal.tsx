@@ -20,9 +20,7 @@ import { resendLicense, validateLicense } from '@/lib/api';
 import {
   buyPro,
   getProPackage,
-  platformLicenseSource,
   restorePro,
-  syncLicense,
 } from '@/lib/purchases';
 import { normalizeLicenseSource } from '@/lib/storage';
 import { theme } from '@/theme';
@@ -34,7 +32,8 @@ type Busy = null | 'buy' | 'restore' | 'activate' | 'resend';
 // Pro purchase (RevenueCat), restore, hand-entered keys, and Manage License.
 // The only price ever shown is the store's localized priceString.
 export function ProModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-  const { isPro, licenseKey, licenseEmail, licenseSource, activatePro, deactivatePro } = usePro();
+  const { isPro, licenseKey, licenseEmail, licenseSource, licenseOrigin, activatePro, syncStoreLicense, deactivatePro } =
+    usePro();
   const { t } = useLanguage();
   const [view, setView] = useState<View_>('main');
   const [offer, setOffer] = useState<{ priceString: string; pkg: PurchasesPackage } | null>(null);
@@ -80,12 +79,17 @@ export function ProModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
     onClose();
   };
 
-  // Spec step 3: a verified store purchase is exchanged for an SK- key
-  const finishStorePurchase = async (appUserId: string) => {
-    const result = await syncLicense(appUserId, t.app);
-    if ('licenseKey' in result) {
-      activatePro(result.licenseKey, null, platformLicenseSource());
+  // Spec step 3: a verified store purchase is exchanged for an SK- key.
+  // After a charge we retry once, and never call it "failed": Restore finishes the job later.
+  const finishStorePurchase = async (appUserId: string, kind: 'purchase' | 'restore') => {
+    const sync = () => syncStoreLicense(appUserId, { force: true, app: t.app });
+    let result = await sync();
+    if ('error' in result && kind === 'purchase') result = await sync();
+    if ('ok' in result) {
       setView('main');
+    } else if (kind === 'purchase') {
+      console.warn('License sync after purchase failed:', result.error);
+      setNotice(t.app.purchaseReceivedSyncFailed);
     } else {
       setError(result.error);
     }
@@ -102,7 +106,7 @@ export function ProModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
       }
       if (!offer) setOffer(current);
       const outcome = await buyPro(current.pkg);
-      if (outcome.kind === 'success') await finishStorePurchase(outcome.appUserId);
+      if (outcome.kind === 'success') await finishStorePurchase(outcome.appUserId, 'purchase');
       else if (outcome.kind === 'pending') setNotice(t.app.purchasePending);
       else if (outcome.kind === 'error') {
         console.warn('Purchase failed:', outcome.message);
@@ -119,7 +123,7 @@ export function ProModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
     setBusy('restore');
     try {
       const outcome = await restorePro();
-      if (outcome.kind === 'success') await finishStorePurchase(outcome.appUserId);
+      if (outcome.kind === 'success') await finishStorePurchase(outcome.appUserId, 'restore');
       else if (outcome.kind === 'none') setError(t.app.noPurchaseToRestore);
       else if (outcome.kind === 'pending') setNotice(t.app.purchasePending);
       else if (outcome.kind === 'error') {
@@ -177,7 +181,8 @@ export function ProModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
     }
   };
 
-  const isStoreKey = licenseSource === 'app_store' || licenseSource === 'play_store';
+  // Keys typed in on this device can be deactivated, whatever store they were bought in.
+  const canDeactivate = licenseOrigin === 'manual';
   const subtitle =
     licenseEmail ||
     (licenseSource === 'play_store' ? t.app.purchasedPlayStore : licenseSource === 'app_store' ? t.app.purchasedAppStore : '');
@@ -315,7 +320,7 @@ export function ProModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
         </View>
         {messages}
         {restoreButton}
-        {!isStoreKey && (
+        {canDeactivate && (
           <Pressable accessibilityRole="button" style={styles.linkBtn} onPress={deactivatePro}>
             <Text style={[styles.linkText, { color: 'rgba(30,58,95,0.4)' }]}>Deactivate on this device</Text>
           </Pressable>

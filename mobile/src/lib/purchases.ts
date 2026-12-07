@@ -85,6 +85,11 @@ export async function buyPro(pkg: PurchasesPackage): Promise<PurchaseOutcome> {
     const appUserId = proUserId(customerInfo);
     return appUserId ? { kind: 'success', appUserId } : { kind: 'error', message: 'Entitlement not active' };
   } catch (error) {
+    // The store already owns it (e.g. Android retry after a failed key sync): restore instead.
+    if ((error as { code?: string } | null)?.code === Purchases.PURCHASES_ERROR_CODE.PRODUCT_ALREADY_PURCHASED_ERROR) {
+      const restored = await restorePro();
+      return restored.kind === 'none' ? { kind: 'error', message: 'Already purchased, nothing to restore' } : restored;
+    }
     return errorOutcome(error);
   }
 }
@@ -110,6 +115,31 @@ export async function hasProEntitlement(): Promise<{ active: boolean; appUserId:
     console.warn('Failed to read customer info:', error);
     return { active: false, appUserId: '' };
   }
+}
+
+/**
+ * Calls `cb(appUserId)` whenever RevenueCat reports the pro entitlement active while the app
+ * runs (e.g. an Ask to Buy purchase approved later). Returns an unsubscribe function.
+ */
+export function onProEntitlement(cb: (appUserId: string) => void): () => void {
+  if (!ready()) return () => {};
+  const listener = (info: CustomerInfo) => {
+    const appUserId = proUserId(info);
+    if (appUserId) cb(appUserId);
+  };
+  try {
+    Purchases.addCustomerInfoUpdateListener(listener);
+  } catch (error) {
+    console.warn('Failed to add customer info listener:', error);
+    return () => {};
+  }
+  return () => {
+    try {
+      Purchases.removeCustomerInfoUpdateListener(listener);
+    } catch {
+      // ignore
+    }
+  };
 }
 
 /** Exchange a verified store purchase for an `SK-` license key from our server. */

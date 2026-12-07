@@ -271,6 +271,7 @@ export const de: Translations = {
     purchasePending: 'Warten auf Genehmigung. Pro wird freigeschaltet, sobald der Kauf genehmigt ist.',
     noPurchaseToRestore: 'Für dieses Store-Konto wurde kein früherer Pro-Kauf gefunden.',
     purchaseFailed: 'Der Kauf konnte nicht abgeschlossen werden. Bitte versuche es erneut.',
+    purchaseReceivedSyncFailed: 'Kauf erhalten! Tippe auf „Käufe wiederherstellen“, um Pro fertig freizuschalten.',
     purchasedAppStore: 'Im App Store gekauft',
     purchasedPlayStore: 'Bei Google Play gekauft',
     haveLicenseKey: 'Ich habe bereits einen Lizenzschlüssel',

@@ -6,6 +6,7 @@ import {
   configurePurchases,
   getProPackage,
   hasProEntitlement,
+  onProEntitlement,
   restorePro,
   syncLicense,
 } from '@/lib/purchases';
@@ -67,6 +68,13 @@ describe('buyPro', () => {
     expect(await buyPro(pkg)).toEqual({ kind: 'success', appUserId: '$RCAnonymousID:abc' });
   });
 
+  it('runs the restore path when the store says the product is already purchased', async () => {
+    mocked.purchasePackage.mockRejectedValueOnce({ userCancelled: false, code: '6', message: 'already owned' });
+    mocked.restorePurchases.mockResolvedValueOnce(proInfo as never);
+    expect(await buyPro(pkg)).toEqual({ kind: 'success', appUserId: '$RCAnonymousID:abc' });
+    expect(mocked.restorePurchases).toHaveBeenCalledTimes(1);
+  });
+
   it('returns an error for other failures', async () => {
     mocked.purchasePackage.mockRejectedValueOnce({ userCancelled: false, code: '2', message: 'store problem' });
     expect(await buyPro(pkg)).toEqual({ kind: 'error', message: 'store problem' });
@@ -96,6 +104,20 @@ describe('hasProEntitlement', () => {
     expect((await hasProEntitlement()).active).toBe(false);
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
+  });
+});
+
+describe('onProEntitlement', () => {
+  it('calls back only for an active pro entitlement and unsubscribes', () => {
+    const cb = jest.fn();
+    const off = onProEntitlement(cb);
+    const listener = mocked.addCustomerInfoUpdateListener.mock.calls[0][0];
+    listener({ originalAppUserId: 'x', entitlements: { active: {} } } as never);
+    listener(proInfo as never);
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb).toHaveBeenCalledWith('$RCAnonymousID:abc');
+    off();
+    expect(mocked.removeCustomerInfoUpdateListener).toHaveBeenCalledWith(listener);
   });
 });
 

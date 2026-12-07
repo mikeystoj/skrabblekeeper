@@ -271,6 +271,7 @@ export const es: Translations = {
     purchasePending: 'Esperando aprobación. Pro se desbloqueará cuando se apruebe la compra.',
     noPurchaseToRestore: 'No se encontró ninguna compra Pro anterior en esta cuenta de la tienda.',
     purchaseFailed: 'No se pudo completar la compra. Inténtalo de nuevo.',
+    purchaseReceivedSyncFailed: '¡Compra recibida! Toca «Restaurar compras» para terminar de desbloquear Pro.',
     purchasedAppStore: 'Comprado en la App Store',
     purchasedPlayStore: 'Comprado en Google Play',
     haveLicenseKey: 'Ya tengo una clave de licencia',

@@ -58,8 +58,8 @@ describe('language storage', () => {
 describe('license storage', () => {
   it('round-trips, including an empty email', async () => {
     expect(await loadLicense()).toBeNull();
-    await saveLicense({ key: 'SK-1', email: '', source: 'app_store' });
-    expect(await loadLicense()).toEqual({ key: 'SK-1', email: '', source: 'app_store' });
+    await saveLicense({ key: 'SK-1', email: '', source: 'app_store', origin: 'store' });
+    expect(await loadLicense()).toEqual({ key: 'SK-1', email: '', source: 'app_store', origin: 'store' });
     await clearLicense();
     expect(await loadLicense()).toBeNull();
   });
@@ -68,6 +68,13 @@ describe('license storage', () => {
     await SecureStore.setItemAsync('skrabble_pro_license', 'SK-2');
     await SecureStore.setItemAsync('skrabble_pro_email', 'a@b.c');
     await SecureStore.setItemAsync('skrabble_pro_source', 'weird');
-    expect(await loadLicense()).toEqual({ key: 'SK-2', email: 'a@b.c', source: 'stripe' });
+    expect(await loadLicense()).toEqual({ key: 'SK-2', email: 'a@b.c', source: 'stripe', origin: 'manual' });
+  });
+
+  it('treats a missing origin as manual (keys saved before origin existed)', async () => {
+    await SecureStore.setItemAsync('skrabble_pro_license', 'SK-3');
+    await SecureStore.setItemAsync('skrabble_pro_email', '');
+    await SecureStore.setItemAsync('skrabble_pro_source', 'app_store');
+    expect(await loadLicense()).toEqual({ key: 'SK-3', email: '', source: 'app_store', origin: 'manual' });
   });
 });
