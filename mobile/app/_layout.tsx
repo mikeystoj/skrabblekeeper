@@ -7,12 +7,27 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { GameProvider, useGame } from '@/context/GameContext';
+import { LanguageProvider } from '@/context/LanguageContext';
+import { ProProvider } from '@/context/ProContext';
 import { theme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
+
+// Holds the splash screen (and renders nothing) until fonts and the saved game are ready.
+function SplashGate({ fontsReady, children }: { fontsReady: boolean; children: ReactNode }) {
+  const { isLoaded } = useGame();
+  const ready = fontsReady && isLoaded;
+
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
+
+  return ready ? <>{children}</> : null;
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -22,21 +37,23 @@ export default function RootLayout() {
     DMSans_700Bold,
   });
 
-  useEffect(() => {
-    if (fontsLoaded || fontError) SplashScreen.hideAsync();
-  }, [fontsLoaded, fontError]);
-
-  if (!fontsLoaded && !fontError) return null;
-
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: theme.colors.cream },
-        }}
-      />
+      <LanguageProvider>
+        <ProProvider>
+          <GameProvider>
+            <SplashGate fontsReady={fontsLoaded || !!fontError}>
+              <StatusBar style="dark" />
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: theme.colors.cream },
+                }}
+              />
+            </SplashGate>
+          </GameProvider>
+        </ProProvider>
+      </LanguageProvider>
     </SafeAreaProvider>
   );
 }

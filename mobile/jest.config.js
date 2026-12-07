@@ -4,6 +4,7 @@ const path = require('path');
 module.exports = {
   preset: 'jest-expo',
   // Only run the app's own tests. Shared code in ../src/lib has its own vitest suite at the root.
+  setupFiles: ['<rootDir>/jest.setup.js'],
   roots: ['<rootDir>'],
   testPathIgnorePatterns: ['/node_modules/', '<rootDir>/\\.expo/'],
   // Files in ../src/lib need packages (e.g. babel helpers) from mobile/node_modules.
