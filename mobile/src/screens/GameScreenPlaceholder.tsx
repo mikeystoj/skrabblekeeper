@@ -1,12 +1,13 @@
 // Placeholder until Task 10 replaces it with the real GameScreen.
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
+import { Board } from '@/components/Board';
 
 export function GameScreenPlaceholder() {
   return (
-    <View style={styles.center}>
-      <Text>Game in progress</Text>
-    </View>
+    <ScrollView contentContainerStyle={styles.content}>
+      <Board />
+    </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({ center: { flex: 1, alignItems: 'center', justifyContent: 'center' } });
+const styles = StyleSheet.create({ content: { paddingVertical: 12 } });
