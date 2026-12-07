@@ -1,30 +1,39 @@
-// Placeholder home screen; replaced by Player setup / Game in later tasks.
-import { StyleSheet, Text, View } from 'react-native';
-
-import { getTranslations } from '@shared/i18n';
-import { BOARD_SIZE } from '@shared/constants';
-
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { AppHeader } from '@/components/AppHeader';
+import { PlayerSetup } from '@/components/PlayerSetup';
+import { useGame } from '@/context/GameContext';
+import { GameScreenPlaceholder } from '@/screens/GameScreenPlaceholder';
 import { theme } from '@/theme';
 
 export default function Index() {
-  const t = getTranslations('en');
+  const { state, isLoaded } = useGame();
+  // Task 11: render ProModal / ProSettings / GameHistory from these.
+  const [, setShowPro] = useState(false);
+  const [, setShowSettings] = useState(false);
+  const [, setShowHistory] = useState(false);
+
+  if (!isLoaded) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={theme.colors.navy} />
+      </View>
+    );
+  }
+
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Skrabble Keeper</Text>
-      <Text style={styles.subtitle}>
-        {Object.keys(t).length > 0 ? `${BOARD_SIZE}×${BOARD_SIZE}` : ''}
-      </Text>
+      <AppHeader
+        onOpenPro={() => setShowPro(true)}
+        onOpenSettings={() => setShowSettings(true)}
+        onOpenHistory={() => setShowHistory(true)}
+      />
+      {state.gameStarted ? <GameScreenPlaceholder /> : <PlayerSetup onOpenPro={() => setShowPro(true)} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: theme.colors.cream,
-  },
-  title: { fontFamily: theme.fontFamily.bold, fontSize: 28, color: theme.colors.navy },
-  subtitle: { fontFamily: theme.fontFamily.regular, fontSize: 16, color: theme.colors.tan },
+  container: { flex: 1, backgroundColor: theme.colors.cream },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.cream },
 });
