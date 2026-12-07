@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MAX_PLAYERS } from '@shared/constants';
 import { TILE_SETS, TILE_SET_IDS, isTileSetId, type TileSetId } from '@shared/tileSets';
@@ -14,6 +15,7 @@ import { ProBanner } from './ProBanner';
 const navy = theme.colors.navy;
 
 export function PlayerSetup({ onOpenPro }: { onOpenPro?: () => void }) {
+  const insets = useSafeAreaInsets();
   const { state, dispatch } = useGame();
   const { isPro, settings, updateSettings } = usePro();
   const { t, language } = useLanguage();
@@ -42,7 +44,7 @@ export function PlayerSetup({ onOpenPro }: { onOpenPro?: () => void }) {
   const move = (from: number, to: number) => dispatch({ type: 'REORDER_PLAYERS', fromIndex: from, toIndex: to });
 
   return (
-    <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 8 + insets.bottom }]} keyboardShouldPersistTaps="handled">
       <View style={styles.card}>
         <Text style={styles.heading}>{t.playerSetup.addPlayer}</Text>
 
@@ -95,7 +97,7 @@ export function PlayerSetup({ onOpenPro }: { onOpenPro?: () => void }) {
         {players.length > 0 && (
           <View style={[styles.block, { gap: 8 }]}>
             <Text style={styles.hint}>
-              {t.playerSetup.turnOrder} {players.length > 1 && t.playerSetup.dragToReorder}:
+              {t.playerSetup.turnOrder}:
             </Text>
             {players.map((p, i) => (
               <View key={p.id} style={[styles.playerRow, i === 0 && styles.playerFirst]}>

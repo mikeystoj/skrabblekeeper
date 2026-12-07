@@ -33,8 +33,8 @@ export default function PrivacyPage() {
       <h2>Pro: settings, players and game history</h2>
       <p>
         If you buy Pro, your settings, saved players and game history are stored on our servers (hosted on
-        Supabase) and linked to your license key, so they follow you across devices. They are linked to your
-        license key, not to a name or an account.
+        Supabase) and linked to your license key (not to a name or an account), so they follow you across
+        devices.
       </p>
 
       <h2>Game statistics</h2>

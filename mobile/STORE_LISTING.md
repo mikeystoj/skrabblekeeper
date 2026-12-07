@@ -65,7 +65,7 @@ repeated here.
 ## Description
 
 Same text for both stores (Apple max 4,000, Google "Full description" max 4,000).
-1,712 characters. It deliberately says nothing about where else Pro can be bought or what it
+1,713 characters. It deliberately says nothing about where else Pro can be bought or what it
 costs outside the store (store rules).
 
 ```
@@ -75,7 +75,7 @@ PLACE A WORD, GET THE SCORE
 Type the word, pick where it goes on the 15×15 board and which way it runs. Skrabble Keeper applies double and triple letter and word squares for you, and adds the 50-point bonus when a player uses all seven tiles.
 
 BUILT FOR GAME NIGHT
-• 2 to 4 players, with a clear turn order
+• Up to 4 players, with a clear turn order
 • Live scoreboard with every word each player has played
 • Undo the last move if someone made a mistake
 • Blank tiles, pass a turn, and a clear winner at the end

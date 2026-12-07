@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useGame } from '@/context/GameContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -18,14 +17,11 @@ export function EndGameModal({ isOpen, onClose, getDurationMinutes }: Props) {
   const { state, dispatch } = useGame();
   const { isPro, saveGame, settings } = usePro();
   const { t } = useLanguage();
-  const [busy, setBusy] = useState(false);
 
   const sorted = [...state.players].sort((a, b) => b.score - a.score);
   const winner = sorted[0];
 
   const finish = (saveToHistory: boolean) => {
-    if (busy) return;
-    setBusy(true);
     if (saveToHistory) {
       const boardState: { letter: string; row: number; col: number }[] = [];
       state.board.forEach((row, r) =>
@@ -47,7 +43,6 @@ export function EndGameModal({ isOpen, onClose, getDurationMinutes }: Props) {
         boardState,
       });
     }
-    setBusy(false);
     onClose();
     dispatch({ type: 'FULL_NEW_GAME' });
   };
@@ -90,12 +85,11 @@ export function EndGameModal({ isOpen, onClose, getDurationMinutes }: Props) {
             <Pressable
               accessibilityRole="button"
               testID="end-game-confirm"
-              disabled={busy}
-              style={[modalStyles.primaryBtn, busy && { opacity: 0.5 }]}
+              style={modalStyles.primaryBtn}
               onPress={() => finish(true)}
             >
               <Text style={modalStyles.primaryBtnText}>
-                {busy ? t.endGameModal.saving : isPro ? t.endGameModal.saveToHistory : t.gameControls.endGame}
+                {isPro ? t.endGameModal.saveToHistory : t.gameControls.endGame}
               </Text>
             </Pressable>
             {isPro && (

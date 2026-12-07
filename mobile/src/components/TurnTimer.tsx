@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLanguage } from '@/context/LanguageContext';
 import { theme } from '@/theme';
 
@@ -38,15 +38,33 @@ export function TurnTimer({ minutes, onPass }: Props) {
     }
   }, [remaining]);
 
+  // Pulse the display while it is in the last 10 seconds and running.
+  const pulse = useRef(new Animated.Value(1)).current;
+  const urgent = running && remaining > 0 && remaining <= 10;
+  useEffect(() => {
+    if (!urgent) {
+      pulse.setValue(1);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 0.35, duration: 500, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 1, duration: 500, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [urgent, pulse]);
+
   const color = remaining <= 10 ? '#ef4444' : remaining <= 30 ? '#f97316' : theme.colors.navy;
 
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
         <Ionicons name="time-outline" size={16} color="rgba(30,58,95,0.6)" />
-        <Text style={[styles.time, { color }]} testID="timer-display">
+        <Animated.Text style={[styles.time, { color, opacity: pulse }]} testID="timer-display">
           {formatTime(remaining)}
-        </Text>
+        </Animated.Text>
         {!expired && (
           <Pressable
             testID="timer-toggle"

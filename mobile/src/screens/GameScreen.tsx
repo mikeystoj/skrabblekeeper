@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppHeader } from '@/components/AppHeader';
 import { Board } from '@/components/Board';
 import { Footer } from '@/components/Footer';
@@ -16,6 +17,7 @@ interface Props {
 
 export function GameScreen({ onOpenPro, onOpenSettings, onOpenHistory }: Props) {
   const { t } = useLanguage();
+  const insets = useSafeAreaInsets();
   const [view, setView] = useState<'board' | 'scores'>('board');
   // Game duration is measured from when the game screen opened (as the web's GameControls mount).
   const startedAt = useRef(Date.now());
@@ -35,7 +37,7 @@ export function GameScreen({ onOpenPro, onOpenSettings, onOpenHistory }: Props) 
   return (
     <View style={styles.container}>
       <AppHeader onOpenPro={onOpenPro} onOpenSettings={onOpenSettings} onOpenHistory={onOpenHistory} />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 12 + insets.bottom }]}>
         <View style={styles.toggle}>
           {tab('board', t.gameControls.boardTab)}
           {tab('scores', t.gameControls.scoresTab)}

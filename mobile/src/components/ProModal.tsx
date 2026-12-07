@@ -319,7 +319,8 @@ export function ProModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => 
           <Text style={styles.thanksText}>{t.proModal.proActiveDesc}</Text>
         </View>
         {messages}
-        {restoreButton}
+        {/* A manually entered (web) key must not be swapped for a store key via Restore. */}
+        {licenseOrigin !== 'manual' && restoreButton}
         {canDeactivate && (
           <Pressable accessibilityRole="button" style={styles.linkBtn} onPress={deactivatePro}>
             <Text style={[styles.linkText, { color: 'rgba(30,58,95,0.4)' }]}>Deactivate on this device</Text>

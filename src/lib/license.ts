@@ -24,7 +24,8 @@ export async function storeLicenseKey(
   data: LicenseData
 ): Promise<void> {
   const supabase = getSupabaseAdmin();
-  
+  const source = data.source ?? 'stripe';
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { error } = await (supabase as any)
     .from('licenses')
@@ -32,9 +33,13 @@ export async function storeLicenseKey(
       license_key: licenseKey,
       email: data.email,
       stripe_payment_id: data.stripePaymentId ?? null,
-      source: data.source ?? 'stripe',
-      store_transaction_id: data.storeTransactionId ?? null,
       created_at: data.createdAt,
+      // Stripe rows rely on the column defaults, so the webhook keeps working even if
+      // the app-store migration has not run yet.
+      ...(source !== 'stripe' && {
+        source,
+        store_transaction_id: data.storeTransactionId ?? null,
+      }),
     });
     
   if (error) {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { checkWord } from '@/lib/api';
 import { theme } from '@/theme';
 import { modalStyles } from './ui';
@@ -36,6 +36,7 @@ export function WordCheckerModal({ isOpen, onClose }: { isOpen: boolean; onClose
 
   return (
     <Modal visible={isOpen} transparent animationType="fade" onRequestClose={close}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <Pressable style={modalStyles.backdrop} onPress={close}>
         <Pressable style={modalStyles.card} onPress={() => {}}>
           <View style={modalStyles.header}>
@@ -97,6 +98,7 @@ export function WordCheckerModal({ isOpen, onClose }: { isOpen: boolean; onClose
           </View>
         </Pressable>
       </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

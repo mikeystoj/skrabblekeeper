@@ -123,6 +123,13 @@ describe('ProModal', () => {
     expect(save).toHaveBeenCalledWith({ key: 'SK-1111-2222-3333', email: 'a@b.c', source: 'stripe', origin: 'manual' });
     expect(await screen.findByText('a@b.c')).toBeTruthy();
     expect(screen.getByText('Deactivate on this device')).toBeTruthy();
+    // Manual (web) key: Restore is hidden so it cannot be swapped for a store key
+    expect(screen.queryByText(t.app.restorePurchases)).toBeNull();
+  });
+
+  it('the purchase view always shows Restore', async () => {
+    await setup();
+    expect(screen.getByText(t.app.restorePurchases)).toBeTruthy();
   });
 
   it('a store-bought key typed in by hand can still be deactivated', async () => {

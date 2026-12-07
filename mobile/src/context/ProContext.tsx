@@ -19,6 +19,17 @@ import {
 } from '@/lib/storage';
 import { getSupabase } from '@/lib/supabase';
 
+const SUPABASE_TIMEOUT_MS = 10000;
+
+// Supabase builders are thenables; race them so a stalled request cannot hang the UI.
+function withTimeout<T>(query: PromiseLike<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Request timed out')), SUPABASE_TIMEOUT_MS);
+  });
+  return Promise.race([Promise.resolve(query), timeout]).finally(() => clearTimeout(timer));
+}
+
 export type { LicenseOrigin, LicenseSource };
 
 export interface ProSettings {
@@ -95,11 +106,9 @@ export function ProProvider({ children }: { children: ReactNode }) {
     try {
       const supabase = getSupabase();
       if (!supabase) return;
-      const { data, error } = await supabase
-        .from('user_settings')
-        .select('settings')
-        .eq('license_key', key)
-        .single();
+      const { data, error } = await withTimeout(
+        supabase.from('user_settings').select('settings').eq('license_key', key).single(),
+      );
       if (!error && data?.settings) {
         setSettings({ ...defaultSettings, ...data.settings });
       }
@@ -212,9 +221,11 @@ export function ProProvider({ children }: { children: ReactNode }) {
     try {
       const supabase = getSupabase();
       if (!supabase) return;
-      const { error } = await supabase.from('user_settings').upsert(
-        { license_key: licenseKey, settings: updated, updated_at: new Date().toISOString() },
-        { onConflict: 'license_key' },
+      const { error } = await withTimeout(
+        supabase.from('user_settings').upsert(
+          { license_key: licenseKey, settings: updated, updated_at: new Date().toISOString() },
+          { onConflict: 'license_key' },
+        ),
       );
       if (error) console.warn('Failed to save settings:', error);
     } catch (error) {
@@ -228,12 +239,14 @@ export function ProProvider({ children }: { children: ReactNode }) {
     try {
       const supabase = getSupabase();
       if (supabase) {
-        const { data, error } = await supabase
-          .from('games')
-          .select('*')
-          .eq('license_key', licenseKey)
-          .order('played_at', { ascending: false })
-          .limit(50);
+        const { data, error } = await withTimeout(
+          supabase
+            .from('games')
+            .select('*')
+            .eq('license_key', licenseKey)
+            .order('played_at', { ascending: false })
+            .limit(50),
+        );
         if (!error && data) {
           setGameHistory(
             data.map((game: Record<string, unknown>) => ({
@@ -264,15 +277,17 @@ export function ProProvider({ children }: { children: ReactNode }) {
     try {
       const supabase = getSupabase();
       if (!supabase) return;
-      const { error } = await supabase.from('games').insert({
-        license_key: licenseKey,
-        duration_minutes: gameData.durationMinutes,
-        players: gameData.players,
-        winner: gameData.winner,
-        total_turns: gameData.totalTurns,
-        settings: gameData.settings,
-        board_state: gameData.boardState,
-      });
+      const { error } = await withTimeout(
+        supabase.from('games').insert({
+          license_key: licenseKey,
+          duration_minutes: gameData.durationMinutes,
+          players: gameData.players,
+          winner: gameData.winner,
+          total_turns: gameData.totalTurns,
+          settings: gameData.settings,
+          board_state: gameData.boardState,
+        }),
+      );
       if (error) {
         console.warn('Failed to save game:', error);
       } else {

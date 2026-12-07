@@ -9,11 +9,30 @@ function baseUrl(): string {
   return (process.env.EXPO_PUBLIC_API_BASE_URL || DEFAULT_BASE).replace(/\/+$/, '');
 }
 
-async function request(path: string, init?: RequestInit): Promise<Response> {
+interface ApiResult {
+  ok: boolean;
+  status: number;
+  data: Record<string, unknown>;
+}
+
+async function readJson(res: Response): Promise<Record<string, unknown>> {
+  try {
+    const data = await res.json();
+    return data && typeof data === 'object' ? (data as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+// The timer covers the whole exchange, including reading the body, so a stalled body
+// is aborted at TIMEOUT_MS too. Rejects on network errors/timeouts (callers catch).
+async function request(path: string, init?: RequestInit): Promise<ApiResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    return await fetch(`${baseUrl()}${path}`, { ...init, signal: controller.signal });
+    const res = await fetch(`${baseUrl()}${path}`, { ...init, signal: controller.signal });
+    const data = await readJson(res);
+    return { ok: res.ok, status: res.status, data };
   } finally {
     clearTimeout(timer);
   }
@@ -25,20 +44,11 @@ const jsonInit = (method: string, body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 });
 
-async function readJson(res: Response): Promise<Record<string, unknown>> {
-  try {
-    const data = await res.json();
-    return data && typeof data === 'object' ? (data as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
-}
-
 export async function checkWord(word: string): Promise<{ isValid: boolean } | null> {
   try {
     const res = await request(`/api/check-word?word=${encodeURIComponent(word)}`);
     if (!res.ok) return null;
-    const data = await readJson(res);
+    const data = res.data;
     return typeof data.isValid === 'boolean' ? { isValid: data.isValid } : null;
   } catch {
     return null;
@@ -66,7 +76,7 @@ export async function validateLicense(
 ): Promise<{ valid: boolean; email: string | null; source?: string; error?: string }> {
   try {
     const res = await request('/api/validate-license', jsonInit('POST', { licenseKey: key }));
-    const data = await readJson(res);
+    const data = res.data;
     if (res.ok && data.valid === true) {
       return {
         valid: true,
@@ -89,7 +99,7 @@ export async function resendLicense(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     const res = await request('/api/resend-license', jsonInit('POST', { email }));
-    const data = await readJson(res);
+    const data = res.data;
     if (res.ok && data.success === true) return { success: true };
     return { success: false, error: typeof data.error === 'string' ? data.error : 'Request failed' };
   } catch {
@@ -102,7 +112,7 @@ export async function appLicense(
 ): Promise<{ licenseKey?: string; error?: string; status: number }> {
   try {
     const res = await request('/api/app-license', jsonInit('POST', { appUserId }));
-    const data = await readJson(res);
+    const data = res.data;
     if (res.ok && typeof data.licenseKey === 'string') {
       return { licenseKey: data.licenseKey, status: res.status };
     }
