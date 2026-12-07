@@ -262,5 +262,25 @@ export const en: Translations = {
     keepEmailSafe: "Keep this email safe - you'll need this key if you switch devices.",
     questions: 'Questions? Reply to this email.',
   },
-};
 
+  // Mobile app only
+  app: {
+    unlockPro: 'Unlock Pro',
+    restorePurchases: 'Restore purchases',
+    restoring: 'Restoring...',
+    purchasePending: 'Waiting for approval. Pro unlocks once the purchase is approved.',
+    noPurchaseToRestore: 'No previous Pro purchase was found for this store account.',
+    purchaseFailed: 'The purchase could not be completed. Please try again.',
+    purchasedAppStore: 'Purchased in the App Store',
+    purchasedPlayStore: 'Purchased on Google Play',
+    haveLicenseKey: 'I already have a license key',
+    proBanner: 'Unlock Pro for custom boards, unlimited players and more.',
+    licenseKeyLabel: 'Your license key',
+    copyKey: 'Copy key',
+    copied: 'Copied!',
+    mobileAppA: 'You\'re using it! Your Pro key also works on skrabblekeeper.com.',
+    privacyPolicy: 'Privacy policy',
+    support: 'Support',
+    offline: 'You\'re offline. Some features are unavailable.',
+  },
+};

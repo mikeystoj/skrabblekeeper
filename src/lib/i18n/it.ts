@@ -262,5 +262,25 @@ export const it: Translations = {
     keepEmailSafe: 'Conserva questa email al sicuro - avrai bisogno di questa chiave se cambi dispositivo.',
     questions: 'Domande? Rispondi a questa email.',
   },
-};
 
+  // Mobile app only
+  app: {
+    unlockPro: 'Sblocca Pro',
+    restorePurchases: 'Ripristina acquisti',
+    restoring: 'Ripristino...',
+    purchasePending: 'In attesa di approvazione. Pro si sbloccherà quando l\'acquisto sarà approvato.',
+    noPurchaseToRestore: 'Nessun acquisto Pro precedente trovato per questo account dello store.',
+    purchaseFailed: 'Impossibile completare l\'acquisto. Riprova.',
+    purchasedAppStore: 'Acquistato su App Store',
+    purchasedPlayStore: 'Acquistato su Google Play',
+    haveLicenseKey: 'Ho già una chiave di licenza',
+    proBanner: 'Sblocca Pro per tabelloni personalizzati, giocatori illimitati e altro.',
+    licenseKeyLabel: 'La tua chiave di licenza',
+    copyKey: 'Copia chiave',
+    copied: 'Copiato!',
+    mobileAppA: 'Lo stai già usando! La tua chiave Pro funziona anche su skrabblekeeper.com.',
+    privacyPolicy: 'Informativa sulla privacy',
+    support: 'Assistenza',
+    offline: 'Sei offline. Alcune funzioni non sono disponibili.',
+  },
+};

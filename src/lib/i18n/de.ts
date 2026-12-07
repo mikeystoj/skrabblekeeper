@@ -262,5 +262,25 @@ export const de: Translations = {
     keepEmailSafe: 'Bewahre diese E-Mail sicher auf - du brauchst diesen Schlüssel wenn du das Gerät wechselst.',
     questions: 'Fragen? Antworte auf diese E-Mail.',
   },
-};
 
+  // Mobile app only
+  app: {
+    unlockPro: 'Pro freischalten',
+    restorePurchases: 'Käufe wiederherstellen',
+    restoring: 'Wird wiederhergestellt...',
+    purchasePending: 'Warten auf Genehmigung. Pro wird freigeschaltet, sobald der Kauf genehmigt ist.',
+    noPurchaseToRestore: 'Für dieses Store-Konto wurde kein früherer Pro-Kauf gefunden.',
+    purchaseFailed: 'Der Kauf konnte nicht abgeschlossen werden. Bitte versuche es erneut.',
+    purchasedAppStore: 'Im App Store gekauft',
+    purchasedPlayStore: 'Bei Google Play gekauft',
+    haveLicenseKey: 'Ich habe bereits einen Lizenzschlüssel',
+    proBanner: 'Schalte Pro frei für eigene Spielbretter, unbegrenzt viele Spieler und mehr.',
+    licenseKeyLabel: 'Dein Lizenzschlüssel',
+    copyKey: 'Schlüssel kopieren',
+    copied: 'Kopiert!',
+    mobileAppA: 'Du nutzt sie gerade! Dein Pro-Schlüssel funktioniert auch auf skrabblekeeper.com.',
+    privacyPolicy: 'Datenschutzerklärung',
+    support: 'Support',
+    offline: 'Du bist offline. Einige Funktionen sind nicht verfügbar.',
+  },
+};

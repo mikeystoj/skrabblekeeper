@@ -262,5 +262,25 @@ export const es: Translations = {
     keepEmailSafe: 'Guarda este email seguro - necesitarás esta clave si cambias de dispositivo.',
     questions: '¿Preguntas? Responde a este email.',
   },
-};
 
+  // Mobile app only
+  app: {
+    unlockPro: 'Desbloquear Pro',
+    restorePurchases: 'Restaurar compras',
+    restoring: 'Restaurando...',
+    purchasePending: 'Esperando aprobación. Pro se desbloqueará cuando se apruebe la compra.',
+    noPurchaseToRestore: 'No se encontró ninguna compra Pro anterior en esta cuenta de la tienda.',
+    purchaseFailed: 'No se pudo completar la compra. Inténtalo de nuevo.',
+    purchasedAppStore: 'Comprado en la App Store',
+    purchasedPlayStore: 'Comprado en Google Play',
+    haveLicenseKey: 'Ya tengo una clave de licencia',
+    proBanner: 'Desbloquea Pro para tableros personalizados, jugadores ilimitados y más.',
+    licenseKeyLabel: 'Tu clave de licencia',
+    copyKey: 'Copiar clave',
+    copied: '¡Copiado!',
+    mobileAppA: '¡Ya lo estás usando! Tu clave Pro también funciona en skrabblekeeper.com.',
+    privacyPolicy: 'Política de privacidad',
+    support: 'Soporte',
+    offline: 'Estás sin conexión. Algunas funciones no están disponibles.',
+  },
+};
