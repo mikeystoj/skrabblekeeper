@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { AppHeader } from '@/components/AppHeader';
 import { PlayerSetup } from '@/components/PlayerSetup';
 import { useGame } from '@/context/GameContext';
-import { GameScreenPlaceholder } from '@/screens/GameScreenPlaceholder';
+import { GameScreen } from '@/screens/GameScreen';
 import { theme } from '@/theme';
 
 export default function Index() {
@@ -21,14 +21,18 @@ export default function Index() {
     );
   }
 
+  const openPro = () => setShowPro(true);
+  const openSettings = () => setShowSettings(true);
+  const openHistory = () => setShowHistory(true);
+
+  if (state.gameStarted) {
+    return <GameScreen onOpenPro={openPro} onOpenSettings={openSettings} onOpenHistory={openHistory} />;
+  }
+
   return (
     <View style={styles.container}>
-      <AppHeader
-        onOpenPro={() => setShowPro(true)}
-        onOpenSettings={() => setShowSettings(true)}
-        onOpenHistory={() => setShowHistory(true)}
-      />
-      {state.gameStarted ? <GameScreenPlaceholder /> : <PlayerSetup onOpenPro={() => setShowPro(true)} />}
+      <AppHeader onOpenPro={openPro} onOpenSettings={openSettings} onOpenHistory={openHistory} />
+      <PlayerSetup onOpenPro={openPro} />
     </View>
   );
 }
