@@ -40,3 +40,10 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .context/
+
+# mobile (Expo app)
+/mobile/node_modules
+/mobile/.expo
+/mobile/.env
+/mobile/dist
+!/mobile/.env.example
