@@ -33,14 +33,16 @@ export default function PrivacyPage() {
       <h2>Pro: settings, players and game history</h2>
       <p>
         If you buy Pro, your settings, saved players and game history are stored on our servers (hosted on
-        Supabase) and linked to your license key, so they follow you across devices. They are not linked to a
-        name or an account.
+        Supabase) and linked to your license key, so they follow you across devices. They are linked to your
+        license key, not to a name or an account.
       </p>
 
-      <h2>Anonymous game statistics</h2>
+      <h2>Game statistics</h2>
       <p>
-        When a game is completed, we receive anonymous aggregate statistics such as the number of games, totals
-        and the highest-scoring word. They contain no player names and are not linked to you or your device.
+        When a game is completed, the game data is sent to our server so we can update aggregate statistics. We
+        keep only running totals, plus the all-time highest-scoring word and the first name or nickname of that
+        game&apos;s winner. Nothing is linked to your device or license. We also count anonymously each time a
+        new game is started.
       </p>
 
       <h2>Word checker (Pro)</h2>

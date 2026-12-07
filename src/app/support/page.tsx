@@ -11,11 +11,13 @@ const DESCRIPTION = 'Get help with Skrabble Keeper: answers to common questions 
 export const metadata: Metadata = pageMetadata({ path: PATH, title: TITLE, description: DESCRIPTION });
 
 const faq = en.infoModal.faq;
-// The mobile-app and data answers describe older behaviour; see /privacy for data
+// The mobile-app, data, refund and device answers are web-specific or outdated; see /privacy for data
 const FAQS = [
-  { q: faq.refundQ, a: faq.refundA },
+  {
+    q: faq.refundQ,
+    a: `Purchases made in the iOS or Android app are handled by Apple or Google, so refund requests go through their process (reportaproblem.apple.com for Apple, or your order history in Google Play). For website purchases, email ${SUPPORT_EMAIL}.`,
+  },
   { q: faq.licenseQ, a: faq.licenseA },
-  { q: faq.devicesQ, a: faq.devicesA },
   { q: faq.whyKQ, a: faq.whyKA },
   { q: faq.bugQ, a: faq.bugA },
 ];
