@@ -27,6 +27,7 @@ export function getLanguageConfig(code: Language) {
 // Helper to detect browser language
 export function detectBrowserLanguage(): Language {
   if (typeof window === 'undefined') return 'en';
+  if (typeof navigator === 'undefined' || !navigator.language) return 'en';
   
   const browserLang = navigator.language.split('-')[0].toLowerCase();
   const supportedCodes = SUPPORTED_LANGUAGES.map(l => l.code);
