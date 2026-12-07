@@ -39,6 +39,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         backgroundColor: '#faf8f5',
       },
     ],
+    // RevenueCat: the purchase activity must be singleTop, not Expo's default singleTask.
+    './plugins/withAndroidLaunchMode',
   ],
   experiments: {
     typedRoutes: true,
