@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { statsGameCompleted } from '@/lib/api';
+import { configurePurchases, hasProEntitlement, platformLicenseSource, syncLicense } from '@/lib/purchases';
 import {
   clearLicense,
   loadLicense,
@@ -90,34 +91,59 @@ export function ProProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Restore Pro status from secure storage on launch
+  // Set once a license is known (stored or activated), so the startup sync never overrides it.
+  const hasLicenseRef = useRef(false);
+
+  const activatePro = useCallback(
+    (key: string, email: string | null, source: LicenseSource = 'stripe') => {
+      const safeEmail = typeof email === 'string' ? email : '';
+      const safeSource = normalizeLicenseSource(source);
+      hasLicenseRef.current = true;
+      void saveLicense({ key, email: safeEmail, source: safeSource });
+      setIsPro(true);
+      setLicenseKey(key);
+      setLicenseEmail(safeEmail);
+      setLicenseSource(safeSource);
+      void loadSettings(key);
+    },
+    [loadSettings],
+  );
+
+  // On launch: restore Pro from secure storage. If no key is stored but the store
+  // entitlement is active (e.g. reinstall + restore), fetch the key again (spec step 4).
+  // Deps are stable, so this runs once per mount; `cancelled` stops a StrictMode re-run duplicating it.
   useEffect(() => {
     let cancelled = false;
-    loadLicense().then((stored) => {
-      if (cancelled || !stored) return;
-      setIsPro(true);
-      setLicenseKey(stored.key);
-      setLicenseEmail(stored.email);
-      setLicenseSource(stored.source);
-      void loadSettings(stored.key);
-    });
+    configurePurchases();
+    (async () => {
+      const stored = await loadLicense();
+      if (cancelled) return;
+      if (stored) {
+        hasLicenseRef.current = true;
+        setIsPro(true);
+        setLicenseKey(stored.key);
+        setLicenseEmail(stored.email);
+        setLicenseSource(stored.source);
+        void loadSettings(stored.key);
+        return;
+      }
+      const { active, appUserId } = await hasProEntitlement();
+      if (cancelled || !active || hasLicenseRef.current) return;
+      const result = await syncLicense(appUserId);
+      if (cancelled || hasLicenseRef.current) return;
+      if ('licenseKey' in result) {
+        activatePro(result.licenseKey, null, platformLicenseSource());
+      } else {
+        console.warn('Startup license sync failed:', result.error);
+      }
+    })();
     return () => {
       cancelled = true;
     };
-  }, [loadSettings]);
-
-  const activatePro = (key: string, email: string | null, source: LicenseSource = 'stripe') => {
-    const safeEmail = typeof email === 'string' ? email : '';
-    const safeSource = normalizeLicenseSource(source);
-    void saveLicense({ key, email: safeEmail, source: safeSource });
-    setIsPro(true);
-    setLicenseKey(key);
-    setLicenseEmail(safeEmail);
-    setLicenseSource(safeSource);
-    void loadSettings(key);
-  };
+  }, [loadSettings, activatePro]);
 
   const deactivatePro = () => {
+    hasLicenseRef.current = false;
     void clearLicense();
     setIsPro(false);
     setLicenseKey(null);
