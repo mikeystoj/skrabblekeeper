@@ -24,7 +24,7 @@ languages) is ready to paste from [`mobile/STORE_LISTING.md`](../mobile/STORE_LI
 | RevenueCat offering | `default`, with one **Lifetime** package |
 | Support URL | `https://www.skrabblekeeper.com/support` |
 | Privacy policy URL | `https://www.skrabblekeeper.com/privacy` |
-| Support email | `support@skrabblekeeper.com` |
+| Support email | `hello@mayke.dev` |
 | API base URL | `https://www.skrabblekeeper.com` |
 
 Keep a password manager note with every key and ID you create below. Never paste the
@@ -231,7 +231,7 @@ RevenueCat needs a key to check purchases with Apple.
    - **Data safety**: answers as in `STORE_LISTING.md` → "Google Play Data safety"
    - **Government apps / financial features / health**: No / not applicable
    - **Store listing**: name, short description, full description from `STORE_LISTING.md`;
-     category **Tools**; contact email `support@skrabblekeeper.com`; graphics in step 22.
+     category **Tools**; contact email `hello@mayke.dev`; graphics in step 22.
 
 Google only lets you create an in-app product **after you've uploaded a build that includes the
 billing library** (this app does, through RevenueCat). So the Google product is created in

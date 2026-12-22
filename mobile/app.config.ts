@@ -1,11 +1,12 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
-const easProjectId = process.env.EAS_PROJECT_ID;
+const easProjectId = process.env.EAS_PROJECT_ID ?? '578bbeb5-493b-46fe-9dbb-6b5aa4c42572';
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: 'Skrabble Keeper',
   slug: 'skrabble-keeper',
+  owner: 'mayke-dev',
   version: '1.0.0',
   scheme: 'skrabblekeeper',
   orientation: 'portrait',
@@ -30,6 +31,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     'expo-secure-store',
     'expo-localization',
     'expo-font',
+    'expo-status-bar',
     [
       'expo-splash-screen',
       {

@@ -16,7 +16,7 @@ Fixed values:
 | Support URL | `https://www.skrabblekeeper.com/support` |
 | Privacy policy URL | `https://www.skrabblekeeper.com/privacy` |
 | Marketing URL (optional) | `https://www.skrabblekeeper.com` |
-| Support email | `support@skrabblekeeper.com` |
+| Support email | `hello@mayke.dev` |
 | Copyright (Apple) | `2026 Skrabble Keeper` |
 
 Do not put the word "Scrabble" in the name, subtitle or keywords. It is a registered
@@ -99,7 +99,7 @@ No sign-up, no ads, no tracking. Your current game stays on your device.
 
 Available in English, German, Spanish, French and Italian.
 
-Questions or feedback? Email support@skrabblekeeper.com.
+Questions or feedback? Email hello@mayke.dev.
 
 SCRABBLE® is a registered trademark of Hasbro, Inc. in the United States and Canada and of Mattel, Inc. elsewhere. Skrabble Keeper is an independent score-keeping app and is not affiliated with, sponsored or endorsed by Hasbro, Inc. or Mattel, Inc.
 ```
@@ -200,7 +200,7 @@ Answers to the Data safety form, consistent with the privacy page:
 - **Does your app collect or share any of the required user data types?** Yes.
 - **Is all of the user data collected by your app encrypted in transit?** Yes (HTTPS only).
 - **Do you provide a way for users to request that their data is deleted?** Yes. Users email
-  `support@skrabblekeeper.com` (the privacy page says so). If asked for a URL, use
+  `hello@mayke.dev` (the privacy page says so). If asked for a URL, use
   `https://www.skrabblekeeper.com/privacy`.
 - **Account creation**: the app does not have accounts ("My app does not allow users to create
   an account").
