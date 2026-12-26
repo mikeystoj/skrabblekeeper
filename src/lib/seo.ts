@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import { LETTER_VALUES, BINGO_BONUS, MAX_PLAYERS } from './constants';
 import { PRICE_AMOUNT, CURRENCY } from './stripe';
 
-// Canonical origin - the apex domain redirects here
-export const SITE_URL = 'https://www.skrabblekeeper.com';
+// Canonical origin (defined in ./site) - the apex domain redirects here
+import { SITE_URL } from './site';
+export { SITE_URL };
 export const SITE_NAME = 'Skrabble Keeper';
 export const SITE_DESCRIPTION =
   `Free Scrabble score keeper and calculator. Tap words onto an interactive board and Skrabble Keeper adds up letter values, premium squares and the ${BINGO_BONUS}-point bingo for up to ${MAX_PLAYERS} players. No sign-up, works on any phone, tablet or computer.`;

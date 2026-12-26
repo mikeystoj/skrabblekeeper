@@ -4,10 +4,22 @@ import { useState, useMemo, useEffect } from 'react';
 import { useGame } from '@/context/GameContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { BoardSquare } from './BoardSquare';
-import { BOARD_SIZE, BOARD_LAYOUT, BINGO_BONUS } from '@/lib/constants';
+import { BOARD_SIZE, BINGO_BONUS } from '@/lib/constants';
 import { useLetterValues } from '@/hooks/useLetterValues';
 import { isBlankTile } from '@/lib/scoring';
-import { Direction, PlacedTile } from '@/lib/types';
+import { Direction } from '@/lib/types';
+import {
+  type Board as BoardGrid,
+  calculatePlacedWordScore,
+  getAvailableSpaces,
+  getIntersections,
+  checkWordConnectsToBoard,
+  checkFirstWordCoversCenter,
+  isBoardEmpty,
+  getPreviewSquares,
+  filterWordInput,
+  faceValuePreview,
+} from '@/lib/placement';
 
 interface PreviewSquare {
   row: number;
@@ -101,51 +113,14 @@ export function Board() {
   // Calculate preview squares based on current input in the letter picker
   const previewSquares = useMemo((): PreviewSquare[] => {
     if (!selectedSquare) return [];
-    
-    const squares: PreviewSquare[] = [];
-    let row = selectedSquare.row;
-    let col = selectedSquare.col;
-    let letterIndex = 0;
-    
-    // Show available path for word placement
-    while (row < BOARD_SIZE && col < BOARD_SIZE) {
-      // Skip squares with committed tiles
-      if (state.board[row][col]) {
-        if (previewDirection === 'horizontal') {
-          col++;
-        } else {
-          row++;
-        }
-        continue;
-      }
-      
-      // Skip squares with pending tiles
-      const hasPending = state.pendingTiles.some(t => t.row === row && t.col === col);
-      if (hasPending) {
-        if (previewDirection === 'horizontal') {
-          col++;
-        } else {
-          row++;
-        }
-        continue;
-      }
-      
-      squares.push({
-        row,
-        col,
-        letter: previewWord[letterIndex] || undefined,
-      });
-      
-      letterIndex++;
-      
-      if (previewDirection === 'horizontal') {
-        col++;
-      } else {
-        row++;
-      }
-    }
-    
-    return squares;
+    return getPreviewSquares(
+      state.board,
+      selectedSquare.row,
+      selectedSquare.col,
+      previewDirection,
+      previewWord,
+      state.pendingTiles
+    );
   }, [selectedSquare, previewWord, previewDirection, state.board, state.pendingTiles]);
 
   const handleSquareClick = (row: number, col: number) => {
@@ -170,283 +145,16 @@ export function Board() {
     setPreviewDirection('horizontal');
   };
 
-  // Calculate score for placed tiles including board multipliers and perpendicular words
-  const calculatePlacedWordScore = (
-    word: string, 
-    startRow: number, 
-    startCol: number, 
-    dir: Direction
-  ): { totalScore: number; wordDisplay: string; isBingo: boolean; breakdown: { word: string; score: number }[] } => {
-    // First, build the tiles that will be placed (just the input word positions)
-    const placedTiles: { letter: string; row: number; col: number; isNew: boolean }[] = [];
-    let row = startRow;
-    let col = startCol;
-    
-    for (const letter of word) {
-      if (row >= BOARD_SIZE || col >= BOARD_SIZE) break;
-      
-      // Check if there's an existing tile
-      const existingTile = state.board[row][col];
-      
-      if (existingTile) {
-        // Existing tile - include in word but not as new
-        placedTiles.push({
-          letter: (existingTile as PlacedTile).letter,
-          row,
-          col,
-          isNew: false,
-        });
-      } else {
-        // New tile
-        placedTiles.push({
-          letter,
-          row,
-          col,
-          isNew: true,
-        });
-      }
-      
-      if (dir === 'horizontal') {
-        col++;
-      } else {
-        row++;
-      }
-    }
-    
-    // Now find the FULL main word including prefix and suffix tiles
-    const newTiles: { letter: string; row: number; col: number; isNew: boolean }[] = [];
-    
-    // Find prefix tiles (tiles before the start position)
-    let prefixRow = startRow;
-    let prefixCol = startCol;
-    const prefixTiles: { letter: string; row: number; col: number; isNew: boolean }[] = [];
-    
-    if (dir === 'horizontal') {
-      prefixCol--;
-      while (prefixCol >= 0 && state.board[prefixRow][prefixCol]) {
-        const tile = state.board[prefixRow][prefixCol] as PlacedTile;
-        prefixTiles.unshift({
-          letter: tile.letter,
-          row: prefixRow,
-          col: prefixCol,
-          isNew: false,
-        });
-        prefixCol--;
-      }
-    } else {
-      prefixRow--;
-      while (prefixRow >= 0 && state.board[prefixRow][prefixCol]) {
-        const tile = state.board[prefixRow][prefixCol] as PlacedTile;
-        prefixTiles.unshift({
-          letter: tile.letter,
-          row: prefixRow,
-          col: prefixCol,
-          isNew: false,
-        });
-        prefixRow--;
-      }
-    }
-    
-    // Find suffix tiles (tiles after the placed word ends)
-    const lastPlaced = placedTiles[placedTiles.length - 1];
-    let suffixRow = lastPlaced ? lastPlaced.row : startRow;
-    let suffixCol = lastPlaced ? lastPlaced.col : startCol;
-    const suffixTiles: { letter: string; row: number; col: number; isNew: boolean }[] = [];
-    
-    if (dir === 'horizontal') {
-      suffixCol++;
-      while (suffixCol < BOARD_SIZE && state.board[suffixRow][suffixCol]) {
-        const tile = state.board[suffixRow][suffixCol] as PlacedTile;
-        suffixTiles.push({
-          letter: tile.letter,
-          row: suffixRow,
-          col: suffixCol,
-          isNew: false,
-        });
-        suffixCol++;
-      }
-    } else {
-      suffixRow++;
-      while (suffixRow < BOARD_SIZE && state.board[suffixRow][suffixCol]) {
-        const tile = state.board[suffixRow][suffixCol] as PlacedTile;
-        suffixTiles.push({
-          letter: tile.letter,
-          row: suffixRow,
-          col: suffixCol,
-          isNew: false,
-        });
-        suffixRow++;
-      }
-    }
-    
-    // Combine: prefix + placed + suffix = full main word
-    newTiles.push(...prefixTiles, ...placedTiles, ...suffixTiles);
-
-    // Calculate main word score
-    let mainWordScore = 0;
-    let wordMultiplier = 1;
-    
-    for (const tile of newTiles) {
-      const letterValue = getTileValue(tile.letter);
-      
-      if (tile.isNew) {
-        const multiplier = BOARD_LAYOUT[tile.row]?.[tile.col];
-        switch (multiplier) {
-          case 'DL':
-            mainWordScore += letterValue * 2;
-            break;
-          case 'TL':
-            mainWordScore += letterValue * 3;
-            break;
-          case 'DW':
-          case 'STAR':
-            mainWordScore += letterValue;
-            wordMultiplier *= 2;
-            break;
-          case 'TW':
-            mainWordScore += letterValue;
-            wordMultiplier *= 3;
-            break;
-          default:
-            mainWordScore += letterValue;
-        }
-      } else {
-        mainWordScore += letterValue;
-      }
-    }
-    
-    mainWordScore *= wordMultiplier;
-
-    // Find perpendicular words
-    const perpDirection = dir === 'horizontal' ? 'vertical' : 'horizontal';
-    const perpWords: { word: string; score: number }[] = [];
-    
-    for (const tile of newTiles) {
-      if (!tile.isNew) continue; // Only check new tiles for perpendicular words
-      
-      // Find start of perpendicular word
-      let perpStartRow = tile.row;
-      let perpStartCol = tile.col;
-      
-      if (perpDirection === 'horizontal') {
-        while (perpStartCol > 0 && state.board[perpStartRow][perpStartCol - 1]) {
-          perpStartCol--;
-        }
-      } else {
-        while (perpStartRow > 0 && state.board[perpStartRow - 1][perpStartCol]) {
-          perpStartRow--;
-        }
-      }
-      
-      // Build perpendicular word
-      const perpTiles: { letter: string; row: number; col: number; isNew: boolean }[] = [];
-      let pRow = perpStartRow;
-      let pCol = perpStartCol;
-      
-      while (pRow < BOARD_SIZE && pCol < BOARD_SIZE) {
-        // Check if this is the new tile position
-        if (pRow === tile.row && pCol === tile.col) {
-          perpTiles.push({ ...tile });
-        } else {
-          const existingTile = state.board[pRow][pCol] as PlacedTile | null;
-          if (!existingTile) break;
-          perpTiles.push({
-            letter: existingTile.letter,
-            row: pRow,
-            col: pCol,
-            isNew: false,
-          });
-        }
-        
-        if (perpDirection === 'horizontal') {
-          pCol++;
-        } else {
-          pRow++;
-        }
-      }
-      
-      // Only count if perpendicular word has 2+ letters
-      if (perpTiles.length >= 2) {
-        let perpScore = 0;
-        let perpMultiplier = 1;
-        
-        for (const pTile of perpTiles) {
-          const letterValue = getTileValue(pTile.letter);
-          
-          if (pTile.isNew) {
-            const multiplier = BOARD_LAYOUT[pTile.row]?.[pTile.col];
-            switch (multiplier) {
-              case 'DL':
-                perpScore += letterValue * 2;
-                break;
-              case 'TL':
-                perpScore += letterValue * 3;
-                break;
-              case 'DW':
-              case 'STAR':
-                perpScore += letterValue;
-                perpMultiplier *= 2;
-                break;
-              case 'TW':
-                perpScore += letterValue;
-                perpMultiplier *= 3;
-                break;
-              default:
-                perpScore += letterValue;
-            }
-          } else {
-            perpScore += letterValue;
-          }
-        }
-        
-        perpScore *= perpMultiplier;
-        const perpWord = perpTiles.map(t => t.letter.toUpperCase()).join('');
-        perpWords.push({ word: perpWord, score: perpScore });
-      }
-    }
-    
-    // Calculate total
-    // Only count main word if it has 2+ letters (single letters aren't words)
-    const mainWordIsValid = newTiles.length >= 2;
-    let totalScore = (mainWordIsValid ? mainWordScore : 0) + perpWords.reduce((sum, w) => sum + w.score, 0);
-    
-    // Check for bingo (7 tiles placed)
-    const newTileCount = newTiles.filter(t => t.isNew).length;
-    const isBingo = newTileCount === 7;
-    if (isBingo) {
-      totalScore += BINGO_BONUS;
-    }
-    
-    // Build word display and breakdown
-    const mainWord = newTiles.map(t => t.letter.toUpperCase()).join('');
-    
-    // Build breakdown with individual scores
-    // Note: mainWordScore is already multiplied by wordMultiplier at this point
-    const breakdown: { word: string; score: number }[] = [];
-    if (mainWordIsValid) {
-      breakdown.push({ word: mainWord, score: mainWordScore });
-    }
-    perpWords.forEach(w => {
-      breakdown.push({ word: w.word, score: w.score });
-    });
-    
-    // Only include main word in display if it's valid (2+ letters)
-    const allWords = mainWordIsValid 
-      ? [mainWord, ...perpWords.map(w => w.word)]
-      : perpWords.map(w => w.word);
-    const wordDisplay = allWords.join(' + ');
-    
-    return { totalScore, wordDisplay, isBingo, breakdown };
-  };
-
   const handlePlaceWord = (word: string, direction: Direction) => {
     if (selectedSquare) {
       // Calculate score before placing
       const { totalScore, wordDisplay, isBingo, breakdown } = calculatePlacedWordScore(
+        state.board,
         word, 
         selectedSquare.row, 
         selectedSquare.col, 
-        direction
+        direction,
+        getTileValue
       );
       
       // Place the word (adds to pending tiles)
@@ -558,7 +266,7 @@ export function Board() {
 interface LetterPickerWithPreviewProps {
   startRow: number;
   startCol: number;
-  board: (unknown | null)[][];
+  board: BoardGrid;
   onPlaceWord: (word: string, direction: Direction) => void;
   onClose: () => void;
   onPreviewUpdate: (word: string, direction: Direction) => void;
@@ -592,20 +300,12 @@ import { usePro } from '@/context/ProContext';
 interface LetterPickerEnhancedProps {
   startRow: number;
   startCol: number;
-  board: (unknown | null)[][];
+  board: BoardGrid;
   onPlaceWord: (word: string, direction: Direction) => void;
   onClose: () => void;
   onPreviewUpdate: (word: string, direction: Direction) => void;
 }
 
-interface IntersectionInfo {
-  position: number; // Index in the word
-  row: number;
-  col: number;
-  existingLetter: string;
-  expectedLetter: string;
-  matches: boolean;
-}
 
 
 function LetterPickerEnhanced({ 
@@ -633,143 +333,16 @@ function LetterPickerEnhanced({
   const hasCustomLetters = customLettersList.length > 0;
 
   // Check if the board is empty (first move)
-  const isBoardEmpty = useMemoEnhanced(() => {
-    for (let r = 0; r < BOARD_SIZE; r++) {
-      for (let c = 0; c < BOARD_SIZE; c++) {
-        if (board[r][c]) return false;
-      }
-    }
-    return true;
-  }, [board]);
+  const boardIsEmpty = useMemoEnhanced(() => isBoardEmpty(board), [board]);
 
   // Calculate available spaces in each direction
-  const getAvailableSpaces = useCallback((dir: Direction): number => {
-    let count = 0;
-    let row = startRow;
-    let col = startCol;
-    
-    while (row < BOARD_SIZE && col < BOARD_SIZE) {
-      count++;
-      if (dir === 'horizontal') {
-        col++;
-      } else {
-        row++;
-      }
-    }
-    return count;
-  }, [startRow, startCol]);
-
-  const horizontalSpaces = getAvailableSpaces('horizontal');
-  const verticalSpaces = getAvailableSpaces('vertical');
-
-  // Check for intersections with existing tiles
-  // The word typed should match the full word including existing tiles
-  const getIntersections = useCallback((inputWord: string, dir: Direction): IntersectionInfo[] => {
-    const intersections: IntersectionInfo[] = [];
-    let row = startRow;
-    let col = startCol;
-    let wordIndex = 0;
-    
-    // Walk through the board positions for the length of the input word
-    while (wordIndex < inputWord.length && row < BOARD_SIZE && col < BOARD_SIZE) {
-      const existingTile = board[row][col] as { letter: string } | null;
-      
-      if (existingTile) {
-        // There's an existing tile here - check if the typed letter matches
-        const expectedLetter = inputWord[wordIndex].toUpperCase();
-        const existingLetter = existingTile.letter.toUpperCase();
-        
-        intersections.push({
-          position: wordIndex,
-          row,
-          col,
-          existingLetter,
-          expectedLetter,
-          matches: existingLetter === expectedLetter,
-        });
-      }
-      
-      wordIndex++;
-      
-      if (dir === 'horizontal') {
-        col++;
-      } else {
-        row++;
-      }
-    }
-    
-    return intersections;
-  }, [startRow, startCol, board]);
-
-  // Check if the word connects to existing tiles (adjacent or through)
-  const checkWordConnectsToBoard = useCallback((inputWord: string, dir: Direction): boolean => {
-    if (isBoardEmpty) return true; // First word doesn't need to connect
-    
-    let row = startRow;
-    let col = startCol;
-    
-    // Walk through each position the word will occupy
-    for (let i = 0; i < inputWord.length; i++) {
-      // Check if this position has an existing tile (intersection)
-      if (board[row][col]) {
-        return true; // Word goes through an existing tile
-      }
-      
-      // Check adjacent tiles (perpendicular to word direction)
-      if (dir === 'horizontal') {
-        // Check above and below
-        if (row > 0 && board[row - 1][col]) return true;
-        if (row < BOARD_SIZE - 1 && board[row + 1][col]) return true;
-      } else {
-        // Check left and right
-        if (col > 0 && board[row][col - 1]) return true;
-        if (col < BOARD_SIZE - 1 && board[row][col + 1]) return true;
-      }
-      
-      if (dir === 'horizontal') {
-        col++;
-      } else {
-        row++;
-      }
-    }
-    
-    // Also check tile immediately before the word start
-    if (dir === 'horizontal' && startCol > 0 && board[startRow][startCol - 1]) return true;
-    if (dir === 'vertical' && startRow > 0 && board[startRow - 1][startCol]) return true;
-    
-    // Also check tile immediately after the word end
-    const endRow = dir === 'vertical' ? startRow + inputWord.length : startRow;
-    const endCol = dir === 'horizontal' ? startCol + inputWord.length : startCol;
-    if (dir === 'horizontal' && endCol < BOARD_SIZE && board[startRow][endCol]) return true;
-    if (dir === 'vertical' && endRow < BOARD_SIZE && board[endRow][startCol]) return true;
-    
-    return false;
-  }, [board, startRow, startCol, isBoardEmpty]);
-
-  // Check if first word covers the center star
-  const checkFirstWordCoversCenter = useCallback((inputWord: string, dir: Direction): boolean => {
-    if (!isBoardEmpty) return true; // Only applies to first word
-    
-    const centerRow = 7;
-    const centerCol = 7;
-    
-    if (dir === 'horizontal') {
-      // Word must be on center row and span across center column
-      if (startRow !== centerRow) return false;
-      const endCol = startCol + inputWord.length - 1;
-      return startCol <= centerCol && endCol >= centerCol;
-    } else {
-      // Word must be on center column and span across center row
-      if (startCol !== centerCol) return false;
-      const endRow = startRow + inputWord.length - 1;
-      return startRow <= centerRow && endRow >= centerRow;
-    }
-  }, [isBoardEmpty, startRow, startCol]);
+  const horizontalSpaces = getAvailableSpaces(board, startRow, startCol, 'horizontal');
+  const verticalSpaces = getAvailableSpaces(board, startRow, startCol, 'vertical');
 
   // Get current intersections
   const intersections = useMemoEnhanced(() => {
-    return getIntersections(word, direction);
-  }, [word, direction, getIntersections]);
+    return getIntersections(board, word, startRow, startCol, direction);
+  }, [board, word, startRow, startCol, direction]);
 
   // Check if there are any conflicts
   const hasConflicts = intersections.some(i => !i.matches);
@@ -778,13 +351,14 @@ function LetterPickerEnhanced({
   // Check connectivity rules
   const connectsToBoard = useMemoEnhanced(() => {
     if (word.length === 0) return true;
-    return checkWordConnectsToBoard(word, direction);
-  }, [word, direction, checkWordConnectsToBoard]);
+    return checkWordConnectsToBoard(board, word, startRow, startCol, direction);
+  }, [board, word, startRow, startCol, direction]);
   
   const coversCenter = useMemoEnhanced(() => {
     if (word.length === 0) return true;
-    return checkFirstWordCoversCenter(word, direction);
-  }, [word, direction, checkFirstWordCoversCenter]);
+    if (!boardIsEmpty) return true; // Only applies to first word
+    return checkFirstWordCoversCenter(word, startRow, startCol, direction);
+  }, [boardIsEmpty, word, startRow, startCol, direction]);
   
   // Combined validation
   const hasPlacementError = !connectsToBoard || !coversCenter;
@@ -829,34 +403,13 @@ function LetterPickerEnhanced({
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     // Valid characters (uppercase only for typing - blank tiles come from picker)
-    const validChars = new Set([...ALPHABET, ...baseLetters, ...customLettersList]);
-    const value = e.target.value;
-    let filtered = '';
-    
-    // We need to preserve existing blank tiles (lowercase) while converting new input to uppercase
-    // Compare character by character with current word to preserve blanks
-    for (let i = 0; i < value.length; i++) {
-      const char = value[i];
-      const upperChar = char.toUpperCase();
-      
-      // Check if this position had a blank tile in the original word
-      // (blank tiles are lowercase in our word state)
-      if (i < word.length && word[i] === word[i].toLowerCase() && word[i] !== word[i].toUpperCase()) {
-        // This was a blank tile - keep it if the letter matches
-        if (word[i].toUpperCase() === upperChar) {
-          filtered += word[i]; // Keep the lowercase (blank) version
-          continue;
-        }
-      }
-      
-      // For new/changed characters, convert to uppercase (regular tiles)
-      if (validChars.has(upperChar)) {
-        filtered += upperChar;
-      }
-    }
-    
     const maxLength = direction === 'horizontal' ? horizontalSpaces : verticalSpaces;
-    const newWord = filtered.slice(0, maxLength);
+    const newWord = filterWordInput(
+      e.target.value,
+      word,
+      [...ALPHABET, ...baseLetters, ...customLettersList],
+      maxLength
+    );
     setWord(newWord);
     // Reset word check status when word changes
     if (newWord !== word) {
@@ -995,23 +548,12 @@ function LetterPickerEnhanced({
 
   // Calculate score preview (only count NEW tiles, not existing ones)
   const calculatePreviewScore = (): number => {
-    let score = 0;
-    for (let i = 0; i < word.length; i++) {
-      const letter = word[i];
-      // Check if this position is an intersection (existing tile)
-      const intersection = intersections.find(int => int.position === i);
-      if (intersection) {
-        // Skip existing tiles - they don't add to your score
-        continue;
-      }
-      // Lowercase letters are blank tiles worth 0 points
-      if (isBlankTile(letter)) {
-        score += 0;
-      } else {
-        score += getLetterValue(letter);
-      }
-    }
-    return score;
+    // Existing tiles don't add to your score
+    const newLetters = word
+      .split('')
+      .filter((_, i) => !intersections.some(int => int.wordIndex === i))
+      .join('');
+    return faceValuePreview(newLetters, getLetterValue);
   };
 
   const maxLength = direction === 'horizontal' ? horizontalSpaces : verticalSpaces;
@@ -1133,7 +675,7 @@ function LetterPickerEnhanced({
             <div className="flex items-center justify-between">
               <div className="flex gap-1 flex-wrap">
                 {word.split('').map((letter, i) => {
-                  const intersection = intersections.find(int => int.position === i);
+                  const intersection = intersections.find(int => int.wordIndex === i);
                   const isConflict = intersection && !intersection.matches;
                   const isExisting = intersection && intersection.matches; // Tile already on board
                   const isBlank = isBlankTile(letter);

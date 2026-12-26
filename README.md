@@ -20,6 +20,30 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Mobile app
+
+The iOS and Android app lives in [`mobile/`](mobile/) (Expo SDK 58, Expo Router, TypeScript,
+RevenueCat for the Pro in-app purchase). It reuses the game logic in `src/lib` through the
+`@shared/*` alias and calls this site's `/api/*` routes.
+
+```bash
+cd mobile
+npm install
+cp .env.example .env      # fill in the public EXPO_PUBLIC_* values
+npx expo start            # dev server (purchases need a development build, not Expo Go)
+npx jest                  # app tests
+npx tsc --noEmit          # typecheck
+npx expo-doctor           # dependency/config checks
+eas build --profile development --platform ios   # or android: on-device dev build
+eas build --profile production --platform all    # store builds
+```
+
+Store listing copy is in [`mobile/STORE_LISTING.md`](mobile/STORE_LISTING.md). The full launch
+checklist (accounts, RevenueCat, store products, env vars, testing, screenshots, submission) is
+in [`docs/mobile-launch.md`](docs/mobile-launch.md). The server side needs
+`REVENUECAT_SECRET_API_KEY` on Vercel and the migration
+`supabase/migrations/20261207_app_store_licenses.sql`.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

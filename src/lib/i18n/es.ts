@@ -262,5 +262,27 @@ export const es: Translations = {
     keepEmailSafe: 'Guarda este email seguro - necesitarás esta clave si cambias de dispositivo.',
     questions: '¿Preguntas? Responde a este email.',
   },
-};
 
+  // Mobile app only
+  app: {
+    unlockPro: 'Desbloquear Pro',
+    restorePurchases: 'Restaurar compras',
+    restoring: 'Restaurando...',
+    purchasePending: 'Esperando aprobación. Pro se desbloqueará cuando se apruebe la compra.',
+    noPurchaseToRestore: 'No se encontró ninguna compra Pro anterior en esta cuenta de la tienda.',
+    purchaseFailed: 'No se pudo completar la compra. Inténtalo de nuevo.',
+    purchaseReceivedSyncFailed: '¡Compra recibida! Toca «Restaurar compras» para terminar de desbloquear Pro.',
+    purchasedAppStore: 'Comprado en la App Store',
+    purchasedPlayStore: 'Comprado en Google Play',
+    haveLicenseKey: 'Ya tengo una clave de licencia',
+    proBanner: "Desbloquea Pro para el verificador de palabras, el historial de partidas, el temporizador de turnos y más.",
+    licenseKeyLabel: 'Tu clave de licencia',
+    copyKey: 'Copiar clave',
+    copied: '¡Copiado!',
+    mobileAppA: '¡Ya la estás usando! Tu clave Pro también funciona en skrabblekeeper.com.',
+    dataA: "Tu partida actual se guarda en tu dispositivo. Con Pro, tus ajustes, jugadores guardados e historial de partidas se guardan con tu clave de licencia. Las compras en la app no recogen ningún email. Consulta la política de privacidad para más detalles.",
+    privacyPolicy: 'Política de privacidad',
+    support: 'Soporte',
+    offline: 'Estás sin conexión. Algunas funciones no están disponibles.',
+  },
+};

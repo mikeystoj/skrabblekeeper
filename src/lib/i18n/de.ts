@@ -262,5 +262,27 @@ export const de: Translations = {
     keepEmailSafe: 'Bewahre diese E-Mail sicher auf - du brauchst diesen Schlüssel wenn du das Gerät wechselst.',
     questions: 'Fragen? Antworte auf diese E-Mail.',
   },
-};
 
+  // Mobile app only
+  app: {
+    unlockPro: 'Pro freischalten',
+    restorePurchases: 'Käufe wiederherstellen',
+    restoring: 'Wird wiederhergestellt...',
+    purchasePending: 'Warten auf Genehmigung. Pro wird freigeschaltet, sobald der Kauf genehmigt ist.',
+    noPurchaseToRestore: 'Für dieses Store-Konto wurde kein früherer Pro-Kauf gefunden.',
+    purchaseFailed: 'Der Kauf konnte nicht abgeschlossen werden. Bitte versuche es erneut.',
+    purchaseReceivedSyncFailed: 'Kauf erhalten! Tippe auf „Käufe wiederherstellen“, um Pro fertig freizuschalten.',
+    purchasedAppStore: 'Im App Store gekauft',
+    purchasedPlayStore: 'Bei Google Play gekauft',
+    haveLicenseKey: 'Ich habe bereits einen Lizenzschlüssel',
+    proBanner: "Schalte Pro frei für die Wortprüfung, den Spielverlauf, den Zug-Timer und mehr.",
+    licenseKeyLabel: 'Dein Lizenzschlüssel',
+    copyKey: 'Schlüssel kopieren',
+    copied: 'Kopiert!',
+    mobileAppA: 'Du nutzt sie gerade! Dein Pro-Schlüssel funktioniert auch auf skrabblekeeper.com.',
+    dataA: "Dein aktuelles Spiel wird auf deinem Gerät gespeichert. Mit Pro werden deine Einstellungen, gespeicherten Spieler und dein Spielverlauf mit deinem Lizenzschlüssel gespeichert. Käufe in der App erfassen keine E-Mail-Adresse. Details findest du in der Datenschutzerklärung.",
+    privacyPolicy: 'Datenschutzerklärung',
+    support: 'Support',
+    offline: 'Du bist offline. Einige Funktionen sind nicht verfügbar.',
+  },
+};

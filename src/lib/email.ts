@@ -165,3 +165,22 @@ export async function sendAdminEmail(
     };
   }
 }
+
+export interface Sale {
+  source: string;
+  email: string | null; // the app stores do not share the buyer's email
+  reference: string;
+  amount?: string;
+  test?: boolean;
+}
+
+// Tell the owner about a new Pro license. Never throws (see sendAdminEmail).
+export function sendSaleAlert(sale: Sale) {
+  return sendAdminEmail(sale.test ? 'TEST Pro sale' : 'New Pro sale', [
+    `Buyer: ${sale.email ?? 'not shared by the app store'}`,
+    ...(sale.amount ? [`Amount: ${sale.amount}`] : []),
+    `Bought through: ${sale.source}`,
+    `Date: ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`,
+    `Reference: ${sale.reference}`,
+  ]);
+}

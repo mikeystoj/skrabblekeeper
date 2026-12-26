@@ -3,6 +3,9 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { getSupabase } from '@/lib/supabase';
 
+// Duplicated from lib/license.ts on purpose: that module pulls in the server-only admin client.
+export type LicenseSource = 'stripe' | 'app_store' | 'play_store';
+
 export interface ProSettings {
   wordChecker: boolean;
   dictionary: string; // 'en', 'de', 'fr', 'es'
@@ -33,11 +36,12 @@ interface ProContextType {
   isPro: boolean;
   licenseKey: string | null;
   licenseEmail: string | null;
+  licenseSource: LicenseSource;
   settings: ProSettings;
   gameHistory: GameHistoryEntry[];
   isLoadingHistory: boolean;
   // Actions
-  activatePro: (key: string, email: string) => void;
+  activatePro: (key: string, email: string | null, source?: LicenseSource) => void;
   deactivatePro: () => void;
   updateSettings: (settings: Partial<ProSettings>) => Promise<void>;
   saveGame: (gameData: Omit<GameHistoryEntry, 'id' | 'playedAt'>) => Promise<void>;
@@ -54,12 +58,17 @@ const defaultSettings: ProSettings = {
   savedPlayers: [], // Empty by default
 };
 
+export function normalizeLicenseSource(value: unknown): LicenseSource {
+  return value === 'app_store' || value === 'play_store' ? value : 'stripe';
+}
+
 const ProContext = createContext<ProContextType | undefined>(undefined);
 
 export function ProProvider({ children }: { children: ReactNode }) {
   const [isPro, setIsPro] = useState(false);
   const [licenseKey, setLicenseKey] = useState<string | null>(null);
   const [licenseEmail, setLicenseEmail] = useState<string | null>(null);
+  const [licenseSource, setLicenseSource] = useState<LicenseSource>('stripe');
   const [settings, setSettings] = useState<ProSettings>(defaultSettings);
   const [gameHistory, setGameHistory] = useState<GameHistoryEntry[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
@@ -87,33 +96,42 @@ export function ProProvider({ children }: { children: ReactNode }) {
     const storedKey = localStorage.getItem('skrabble_pro_license');
     const storedEmail = localStorage.getItem('skrabble_pro_email');
     
-    if (storedKey && storedEmail) {
+    const storedSource = localStorage.getItem('skrabble_pro_source');
+
+    // Store-bought keys have no email: '' is stored, so compare against null (not falsiness)
+    if (storedKey && storedEmail !== null) {
       // Runs after hydration on purpose: localStorage isn't available on the server
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsPro(true);
       setLicenseKey(storedKey);
       setLicenseEmail(storedEmail);
+      setLicenseSource(normalizeLicenseSource(storedSource));
       
       // Load settings from Supabase
       loadSettings(storedKey);
     }
   }, []);
 
-  const activatePro = (key: string, email: string) => {
+  const activatePro = (key: string, email: string | null, source: LicenseSource = 'stripe') => {
+    const safeEmail = typeof email === 'string' ? email : '';
     localStorage.setItem('skrabble_pro_license', key);
-    localStorage.setItem('skrabble_pro_email', email);
+    localStorage.setItem('skrabble_pro_email', safeEmail);
+    localStorage.setItem('skrabble_pro_source', normalizeLicenseSource(source));
     setIsPro(true);
     setLicenseKey(key);
-    setLicenseEmail(email);
+    setLicenseEmail(safeEmail);
+    setLicenseSource(normalizeLicenseSource(source));
     loadSettings(key);
   };
 
   const deactivatePro = () => {
     localStorage.removeItem('skrabble_pro_license');
     localStorage.removeItem('skrabble_pro_email');
+    localStorage.removeItem('skrabble_pro_source');
     setIsPro(false);
     setLicenseKey(null);
     setLicenseEmail(null);
+    setLicenseSource('stripe');
     setSettings(defaultSettings);
     setGameHistory([]);
   };
@@ -235,6 +253,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
         isPro,
         licenseKey,
         licenseEmail,
+        licenseSource,
         settings,
         gameHistory,
         isLoadingHistory,

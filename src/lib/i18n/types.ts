@@ -272,5 +272,27 @@ export interface Translations {
     keepEmailSafe: string;
     questions: string;
   };
-}
 
+  // Mobile app only
+  app: {
+    unlockPro: string;
+    restorePurchases: string;
+    restoring: string;
+    purchasePending: string;
+    noPurchaseToRestore: string;
+    purchaseFailed: string;
+    purchaseReceivedSyncFailed: string;
+    purchasedAppStore: string;
+    purchasedPlayStore: string;
+    haveLicenseKey: string;
+    proBanner: string;
+    licenseKeyLabel: string;
+    copyKey: string;
+    copied: string;
+    mobileAppA: string;
+    dataA: string;
+    privacyPolicy: string;
+    support: string;
+    offline: string;
+  };
+}

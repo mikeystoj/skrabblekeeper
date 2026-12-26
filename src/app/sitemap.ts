@@ -9,8 +9,12 @@ const languages = Object.fromEntries(
   Object.entries(LANGUAGE_ALTERNATES).map(([lang, path]) => [lang, absolute(path)])
 );
 
+// Bump when page content changes. A build-time date would change on every
+// deploy, which teaches search engines to ignore lastmod.
+const LAST_UPDATED = new Date('2026-10-25');
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date();
+  const lastModified = LAST_UPDATED;
 
   const landingPages = Object.entries(LANGUAGE_ALTERNATES)
     .filter(([lang]) => lang !== 'x-default')
@@ -29,5 +33,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.7,
   }));
 
-  return [...landingPages, ...guides];
+  const legal = ['/privacy', '/support'].map((path) => ({
+    url: absolute(path),
+    lastModified,
+    changeFrequency: 'yearly' as const,
+    priority: 0.3,
+  }));
+
+  return [...landingPages, ...guides, ...legal];
 }
