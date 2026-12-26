@@ -4,6 +4,7 @@ export const PRO_ENTITLEMENT = 'pro';
 export interface LifetimePurchase {
   storeTransactionId: string;
   store: 'app_store' | 'play_store';
+  sandbox: boolean;
 }
 
 type Obj = Record<string, unknown>;
@@ -37,7 +38,7 @@ export function findLifetimePurchase(subscriberResponse: unknown, now: Date): Li
       const parsed = typeof e.purchase_date === 'string' ? Date.parse(e.purchase_date) : NaN;
       const time = Number.isNaN(parsed) ? Infinity : parsed;
       if (!best || time < best.time) {
-        best = { time, purchase: { storeTransactionId: id, store: e.store } };
+        best = { time, purchase: { storeTransactionId: id, store: e.store, sandbox: e.is_sandbox === true } };
       }
     }
     return best?.purchase ?? null;

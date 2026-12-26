@@ -18,7 +18,11 @@ const sub = (opts: { expires?: string | null; entitlement?: boolean; purchases?:
 describe('findLifetimePurchase', () => {
   it('returns the transaction for an active entitlement', () => {
     const r = findLifetimePurchase(sub({ purchases: [purchase('T1', '2026-01-01T00:00:00Z')] }), now);
-    expect(r).toEqual({ storeTransactionId: 'T1', store: 'app_store' });
+    expect(r).toEqual({ storeTransactionId: 'T1', store: 'app_store', sandbox: false });
+  });
+  it('flags a sandbox purchase', () => {
+    const p = { ...purchase('T1', '2026-01-01T00:00:00Z'), is_sandbox: true };
+    expect(findLifetimePurchase(sub({ purchases: [p] }), now)?.sandbox).toBe(true);
   });
   it('returns the earliest of two purchases', () => {
     const r = findLifetimePurchase(

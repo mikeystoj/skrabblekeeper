@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getStripe } from '@/lib/stripe';
 import { generateLicenseKey, storeLicenseKey, getLicenseByPaymentId } from '@/lib/license';
-import { sendLicenseEmail, sendAdminEmail } from '@/lib/email';
+import { sendLicenseEmail, sendAdminEmail, sendSaleAlert } from '@/lib/email';
 import Stripe from 'stripe';
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -124,6 +124,17 @@ export async function POST(request: NextRequest) {
       console.error('Email sending threw error:', error);
       await alertLicenseFailure(`license ${licenseKey} saved but the email failed`, session, error);
     }
+
+    await sendSaleAlert({
+      source: 'Website (Stripe)',
+      email,
+      reference: paymentId || session.id,
+      amount:
+        session.amount_total != null && session.currency
+          ? `${(session.amount_total / 100).toFixed(2)} ${session.currency.toUpperCase()}`
+          : undefined,
+      test: !event.livemode,
+    });
 
     console.log(`License key generated for ${email}: ${licenseKey}`);
   }

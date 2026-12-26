@@ -10,9 +10,16 @@ vi.mock('@/lib/license', () => ({
   getLicenseByStoreTransaction: vi.fn(),
 }));
 
+vi.mock('@/lib/email', () => ({ sendSaleAlert: vi.fn() }));
+vi.mock('next/server', async (orig) => ({
+  ...(await orig<typeof import('next/server')>()),
+  after: (task: () => unknown) => task(),
+}));
+
 import { POST } from '../route';
 import { fetchSubscriber } from '@/lib/revenuecat';
 import { storeLicenseKey, getLicenseByStoreTransaction } from '@/lib/license';
+import { sendSaleAlert } from '@/lib/email';
 
 const activeSub = {
   subscriber: {
@@ -60,6 +67,7 @@ describe('POST /api/app-license', () => {
     expect(await res.json()).toEqual({ licenseKey: 'SK-OLD0-OLD0-OLD0' });
     expect(getLicenseByStoreTransaction).toHaveBeenCalledWith('TX1');
     expect(storeLicenseKey).not.toHaveBeenCalled();
+    expect(sendSaleAlert).not.toHaveBeenCalled();
   });
   it('stores a new license for a new transaction', async () => {
     const res = await POST(req({ appUserId: 'u1' }));
@@ -72,6 +80,13 @@ describe('POST /api/app-license', () => {
       email: null,
       storeTransactionId: 'TX1',
     });
+    expect(sendSaleAlert).toHaveBeenCalledTimes(1);
+    expect(sendSaleAlert).toHaveBeenCalledWith({
+      source: 'App Store',
+      email: null,
+      reference: 'TX1',
+      test: false,
+    });
   });
   it('on a unique violation re-reads and returns the winner key', async () => {
     vi.mocked(getLicenseByStoreTransaction)
@@ -81,6 +96,7 @@ describe('POST /api/app-license', () => {
     const res = await POST(req({ appUserId: 'u1' }));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ licenseKey: 'SK-WIN0-WIN0-WIN0' });
+    expect(sendSaleAlert).not.toHaveBeenCalled();
   });
   it('500 on other store errors', async () => {
     vi.mocked(storeLicenseKey).mockRejectedValue(new Error('boom'));

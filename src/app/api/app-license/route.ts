@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { fetchSubscriber, findLifetimePurchase } from '@/lib/revenuecat';
 import { generateLicenseKey, storeLicenseKey, getLicenseByStoreTransaction } from '@/lib/license';
+import { sendSaleAlert } from '@/lib/email';
 
 export async function POST(request: NextRequest) {
   let body: unknown;
@@ -43,6 +44,16 @@ export async function POST(request: NextRequest) {
       }
       throw error;
     }
+
+    // Runs after the response, so the buyer is not kept waiting for it
+    after(() =>
+      sendSaleAlert({
+        source: purchase.store === 'app_store' ? 'App Store' : 'Google Play',
+        email: null,
+        reference: purchase.storeTransactionId,
+        test: purchase.sandbox,
+      }),
+    );
 
     return NextResponse.json({ licenseKey });
   } catch (error) {
