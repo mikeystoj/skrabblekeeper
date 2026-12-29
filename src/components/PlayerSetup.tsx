@@ -10,9 +10,9 @@ import {
   XMarkIcon,
   PlusIcon,
   Bars2Icon,
-  SparklesIcon,
 } from '@heroicons/react/24/outline';
-import { ProModal } from './ProModal';
+import { useOpenMenu } from './MenuDrawer';
+import { ProBanner } from './ProBanner';
 import { FlagIcon } from './FlagIcon';
 
 export function PlayerSetup() {
@@ -25,7 +25,7 @@ export function PlayerSetup() {
   const tileSet: TileSetId = chosenTileSet ?? state.tileSet ?? (isTileSetId(language) ? language : 'en');
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
-  const [showProModal, setShowProModal] = useState(false);
+  const openMenu = useOpenMenu();
   const dragNodeRef = useRef<HTMLDivElement | null>(null);
 
   const savedPlayers = settings.savedPlayers || [];
@@ -126,22 +126,22 @@ export function PlayerSetup() {
 
   return (
     <div className="max-w-sm mx-auto p-4">
-      <div className="bg-[#faf8f5] rounded-lg shadow-md p-5">
-        <h2 className="text-xl font-bold text-[#1e3a5f] mb-4 text-center">
+      <div className="bg-paper rounded-lg shadow-md p-5">
+        <h2 className="text-xl font-bold text-primary mb-4 text-center">
           {t.playerSetup.addPlayer}
         </h2>
 
         {/* Saved Players Quick Add (Pro only) */}
         {isPro && availableSavedPlayers.length > 0 && state.players.length < MAX_PLAYERS && (
           <div className="mb-4">
-            <p className="text-xs text-[#1e3a5f]/60 mb-2">{t.playerSetup.savedPlayers}</p>
+            <p className="text-xs text-primary/60 mb-2">{t.playerSetup.savedPlayers}</p>
             <div className="flex flex-wrap gap-2">
               {availableSavedPlayers.map((name) => (
                 <button
                   key={name}
                   onClick={() => handleAddSavedPlayer(name)}
-                  className="px-3 py-1.5 bg-[#e8dfd2] hover:bg-[#d4c4a8] 
-                    text-[#1e3a5f] text-sm font-medium rounded-lg transition-colors
+                  className="px-3 py-1.5 bg-surface hover:bg-line 
+                    text-primary text-sm font-medium rounded-lg transition-colors
                     flex items-center gap-1"
                 >
                   <PlusIcon className="w-3 h-3" />
@@ -161,20 +161,20 @@ export function PlayerSetup() {
               onChange={(e) => setNewPlayerName(e.target.value)}
               placeholder={t.playerSetup.enterName}
               maxLength={20}
-              className="flex-1 px-3 py-2 border border-[#d4c4a8] rounded-md 
-                focus:outline-none focus:ring-1 focus:ring-[#1e3a5f]
-                text-[#1e3a5f] placeholder-[#c4a882] bg-white"
+              className="flex-1 px-3 py-2 border border-line rounded-md 
+                focus:outline-none focus:ring-1 focus:ring-primary
+                text-primary placeholder-accent bg-white"
             />
             <button
               type="submit"
               disabled={!newPlayerName.trim() || state.players.length >= MAX_PLAYERS}
-              className="px-4 py-2 bg-[#1e3a5f] hover:bg-[#162d4d] disabled:opacity-40
-                text-[#f5f0e8] font-medium rounded-md transition-colors disabled:cursor-not-allowed"
+              className="px-4 py-2 bg-primary hover:bg-primary-hover disabled:opacity-40
+                text-on-primary font-medium rounded-md transition-colors disabled:cursor-not-allowed"
             >
               {t.common.add}
             </button>
           </div>
-          <p className="text-xs text-[#1e3a5f] mt-2 opacity-70">
+          <p className="text-xs text-primary mt-2 opacity-70">
             {state.players.length}/{MAX_PLAYERS} {t.playerSetup.title.toLowerCase()}
           </p>
         </form>
@@ -182,7 +182,7 @@ export function PlayerSetup() {
         {/* Player List */}
         {state.players.length > 0 && (
           <div className="space-y-2 mb-4">
-            <p className="text-xs text-[#1e3a5f]/60 mb-1">
+            <p className="text-xs text-primary/60 mb-1">
               {t.playerSetup.turnOrder} {state.players.length > 1 && t.playerSetup.dragToReorder}:
             </p>
             {state.players.map((player, index) => (
@@ -195,29 +195,29 @@ export function PlayerSetup() {
                 onDragLeave={handleDragLeave}
                 onDrop={(e) => handleDrop(e, index)}
                 className={`flex items-center justify-between p-2 rounded-md transition-all ${
-                  index === 0 ? 'bg-[#1e3a5f]/10 ring-1 ring-[#1e3a5f]/30' : 'bg-[#e8dfd2]'
+                  index === 0 ? 'bg-primary/10 ring-1 ring-primary/30' : 'bg-surface'
                 } ${draggedIndex === index ? 'opacity-50' : ''} 
-                  ${dragOverIndex === index ? 'ring-2 ring-[#1e3a5f] scale-[1.02]' : ''}
+                  ${dragOverIndex === index ? 'ring-2 ring-primary scale-[1.02]' : ''}
                   ${state.players.length > 1 ? 'cursor-grab active:cursor-grabbing' : ''}`}
               >
                 <div className="flex items-center gap-2">
                   {/* Drag Handle */}
                   {state.players.length > 1 && (
-                    <div className="text-[#1e3a5f]/40 hover:text-[#1e3a5f] touch-none">
+                    <div className="text-primary/40 hover:text-primary touch-none">
                       <Bars2Icon className="w-4 h-4" />
                     </div>
                   )}
                   <span className={`w-6 h-6 flex items-center justify-center 
                     font-bold rounded-full text-xs ${
                       index === 0 
-                        ? 'bg-[#1e3a5f] text-[#f5f0e8]' 
-                        : 'bg-[#c4a882] text-[#1e3a5f]'
+                        ? 'bg-primary text-on-primary' 
+                        : 'bg-accent text-primary'
                     }`}>
                     {index + 1}
                   </span>
-                  <span className="font-medium text-[#1e3a5f]">
+                  <span className="font-medium text-primary">
                     {player.name}
-                    {index === 0 && <span className="text-xs ml-2 text-[#1e3a5f]/60">{t.playerSetup.goesFirst}</span>}
+                    {index === 0 && <span className="text-xs ml-2 text-primary/60">{t.playerSetup.goesFirst}</span>}
                   </span>
                 </div>
                 <div className="flex items-center gap-1">
@@ -227,7 +227,7 @@ export function PlayerSetup() {
                       <button
                         onClick={() => handleMoveUp(index)}
                         disabled={index === 0}
-                        className="p-0.5 text-[#1e3a5f]/60 hover:text-[#1e3a5f] disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="p-0.5 text-primary/60 hover:text-primary disabled:opacity-30 disabled:cursor-not-allowed"
                       >
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
@@ -236,7 +236,7 @@ export function PlayerSetup() {
                       <button
                         onClick={() => handleMoveDown(index)}
                         disabled={index === state.players.length - 1}
-                        className="p-0.5 text-[#1e3a5f]/60 hover:text-[#1e3a5f] disabled:opacity-30 disabled:cursor-not-allowed"
+                        className="p-0.5 text-primary/60 hover:text-primary disabled:opacity-30 disabled:cursor-not-allowed"
                       >
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -246,7 +246,7 @@ export function PlayerSetup() {
                   )}
                   <button
                     onClick={() => handleRemovePlayer(player.id)}
-                    className="p-1 text-[#1e3a5f] hover:text-red-500 hover:bg-red-50 rounded transition-colors"
+                    className="p-1 text-primary hover:text-red-500 hover:bg-red-50 rounded transition-colors"
                   >
                     <XMarkIcon className="w-5 h-5" />
                   </button>
@@ -258,7 +258,7 @@ export function PlayerSetup() {
 
         {/* Tile set (edition) */}
         <div className="mb-4">
-          <p className="text-sm font-medium text-[#1e3a5f] mb-1.5">{t.playerSetup.tileSet}</p>
+          <p className="text-sm font-medium text-primary mb-1.5">{t.playerSetup.tileSet}</p>
           <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t.playerSetup.tileSet}>
             {TILE_SET_IDS.map((id) => (
               <button
@@ -268,15 +268,15 @@ export function PlayerSetup() {
                 onClick={() => setChosenTileSet(id)}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-sm border transition-colors ${
                   tileSet === id
-                    ? 'bg-[#1e3a5f] border-[#1e3a5f] text-[#f5f0e8]'
-                    : 'bg-white border-[#d4c4a8] text-[#1e3a5f] hover:border-[#1e3a5f]'
+                    ? 'bg-primary border-primary text-on-primary'
+                    : 'bg-white border-line text-primary hover:border-primary'
                 }`}
               >
                 <FlagIcon code={id} /> {TILE_SETS[id].nativeName}
               </button>
             ))}
           </div>
-          <p className="text-xs text-[#1e3a5f]/60 mt-1.5">
+          <p className="text-xs text-primary/60 mt-1.5">
             {tileSet === 'es' ? t.playerSetup.spanishDigraphNote : t.playerSetup.tileSetHint}
           </p>
         </div>
@@ -285,8 +285,8 @@ export function PlayerSetup() {
         <button
           onClick={handleStartGame}
           disabled={state.players.length < 1}
-          className="w-full py-3 bg-[#1e3a5f] hover:bg-[#162d4d] disabled:opacity-40
-            text-[#f5f0e8] font-bold rounded-md transition-colors disabled:cursor-not-allowed"
+          className="w-full py-3 bg-primary hover:bg-primary-hover disabled:opacity-40
+            text-on-primary font-bold rounded-md transition-colors disabled:cursor-not-allowed"
         >
           {state.players.length < 1 
             ? t.playerSetup.minPlayers
@@ -295,27 +295,9 @@ export function PlayerSetup() {
         </button>
 
         {/* Pro Promo Banner (only when not Pro) */}
-        {!isPro && (
-          <button
-            onClick={() => setShowProModal(true)}
-            className="w-full mt-3 py-3 px-4 bg-gradient-to-r from-[#1e3a5f] to-[#3d5a80] 
-              hover:from-[#162d4d] hover:to-[#2d4a70]
-              text-[#f5f0e8] rounded-lg transition-all text-left
-              flex items-center gap-3 group"
-          >
-            <div className="w-8 h-8 rounded-full bg-[#c4a882]/20 flex items-center justify-center flex-shrink-0">
-              <SparklesIcon className="w-4 h-4 text-[#c4a882]" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold text-sm">{t.gameControls.proPromo}</p>
-              <p className="text-xs text-[#f5f0e8]/70">{t.gameControls.proPromoSubtitle}</p>
-            </div>
-          </button>
-        )}
+        {!isPro && <ProBanner className="mt-3" onClick={() => openMenu('pro')} />}
       </div>
 
-      {/* Pro Modal */}
-      <ProModal isOpen={showProModal} onClose={() => setShowProModal(false)} />
     </div>
   );
 }

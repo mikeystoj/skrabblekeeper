@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArticleShell } from '@/components/ArticleShell';
 import { FaqList } from '@/components/SeoContent';
-import { buildFaqJsonLd, pageMetadata } from '@/lib/seo';
+import { buildArticleJsonLd, buildFaqJsonLd, pageMetadata, pageUpdated } from '@/lib/seo';
 import { BINGO_BONUS } from '@/lib/constants';
 
 const PATH = '/how-to-score-scrabble';
@@ -38,7 +38,17 @@ export default function HowToScorePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(buildFaqJsonLd(PATH, FAQS)).replace(/</g, '\\u003c') }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildArticleJsonLd(PATH, TITLE, DESCRIPTION)).replace(/</g, '\\u003c') }}
+      />
       <h1 className="text-2xl sm:text-3xl font-bold">{TITLE}</h1>
+      <p className="text-sm">
+        Last updated:{' '}
+        <time dateTime={pageUpdated(PATH)}>
+          {new Date(pageUpdated(PATH)).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' })}
+        </time>
+      </p>
       <p>
         A Scrabble score is the sum of the letter values in each word you make, adjusted by any premium squares
         your new tiles cover. Here is how each rule works, with examples.
@@ -82,7 +92,7 @@ export default function HowToScorePage() {
       </p>
 
       <h2>Worked examples</h2>
-      <ul className="list-disc pl-5 space-y-2 text-[#1e3a5f]/80">
+      <ul className="list-disc pl-5 space-y-2 text-primary/80">
         <li>
           <strong>QUIZ, no bonuses:</strong> Q (10) + U (1) + I (1) + Z (10) = <strong>22 points</strong>.
         </li>

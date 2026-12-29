@@ -1,30 +1,39 @@
 @import "tailwindcss";
 
 :root {
-  /* Beige and Navy color palette */
-  --beige-50: #faf8f5;
-  --beige-100: #f5f0e8;
-  --beige-200: #e8dfd2;
-  --beige-300: #d4c4a8;
-  --beige-400: #c4a882;
-  --navy-600: #1e3a5f;
-  --navy-700: #162d4d;
-  --navy-800: #0f1f36;
-  --navy-900: #0a1628;
-  
-  --background: var(--beige-100);
-  --foreground: var(--navy-800);
+  /* Classic theme. ThemeSync overrides these with a palette from lib/themes.ts */
+  --primary: #1e3a5f;
+  --primary-mid: #3d5a80;
+  --paper: #faf8f5;
+  --on-primary: #f5f0e8;
+  --accent: #c4a882;
+  --surface: #e8dfd2;
+  --line: #d4c4a8;
+  --tl: #8b7355;
+  --dl: #a69076;
+  --square: #404f71;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: color-mix(in oklab, var(--primary), black 20%);
+  --color-primary-mid: var(--primary-mid);
+  --color-ink: color-mix(in oklab, var(--primary), black 40%);
+  --color-paper: var(--paper);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-accent-hover: color-mix(in oklab, var(--accent), black 10%);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-tl: var(--tl);
+  --color-dl: var(--dl);
+  --color-square: var(--square);
   --font-sans: var(--font-dm-sans);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--on-primary);
+  color: color-mix(in oklab, var(--primary), black 40%);
   font-family: var(--font-sans), system-ui, sans-serif;
   min-height: 100vh;
 }
@@ -35,17 +44,17 @@ body {
 }
 
 .overflow-y-auto::-webkit-scrollbar-track {
-  background: #e8dfd2;
+  background: var(--surface);
   border-radius: 3px;
 }
 
 .overflow-y-auto::-webkit-scrollbar-thumb {
-  background: #1e3a5f;
+  background: var(--primary);
   border-radius: 3px;
 }
 
 .overflow-y-auto::-webkit-scrollbar-thumb:hover {
-  background: #162d4d;
+  background: color-mix(in oklab, var(--primary), black 20%);
 }
 
 /* Confetti animation for Bingo celebration */
@@ -83,4 +92,32 @@ body {
 
 .animate-bounce-in {
   animation: bounce-in 0.6s ease-out forwards;
+}
+
+/* Slide-over menu */
+@keyframes slide-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+.animate-slide-in {
+  animation: slide-in 0.22s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-slide-in,
+  .animate-bounce-in {
+    animation: none;
+  }
+}
+
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  body {
+    background: white;
+  }
 }

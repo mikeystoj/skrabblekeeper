@@ -2,15 +2,19 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { GameControls } from '@/components/GameControls';
-import { checkWord, statsGameCompleted } from '@/lib/api';
+import { shareImage } from '@/lib/shareImage';
+import { checkWord, defineWord, sendGameSummary, statsGameCompleted } from '@/lib/api';
 import * as storage from '@/lib/storage';
 import { ctx, Wrapper } from '@/testUtils';
 
 jest.mock('@/lib/api', () => ({
   checkWord: jest.fn(async () => null),
+  defineWord: jest.fn(async () => null),
+  sendGameSummary: jest.fn(async () => true),
   statsGameStarted: jest.fn(async () => {}),
   statsGameCompleted: jest.fn(async () => {}),
 }));
+jest.mock('@/lib/shareImage', () => ({ shareImage: jest.fn(async () => {}) }));
 jest.mock('@/lib/supabase', () => ({ getSupabase: () => null }));
 jest.mock('expo-haptics', () => ({
   notificationAsync: jest.fn(async () => {}),
@@ -25,9 +29,10 @@ async function setup(opts: { players?: string[]; pro?: boolean; settings?: objec
   const players = opts.players ?? ['Ann', 'Bob'];
   if (opts.pro) jest.spyOn(storage, 'loadLicense').mockResolvedValue({ key: 'SK-T', email: 'a@b.c', source: 'stripe' });
   const onOpenPro = jest.fn();
+  const onOpenGameSettings = jest.fn();
   await render(
     <Wrapper>
-      <GameControls onOpenPro={onOpenPro} getDurationMinutes={() => 7} />
+      <GameControls onOpenPro={onOpenPro} onOpenGameSettings={onOpenGameSettings} getDurationMinutes={() => 7} />
     </Wrapper>,
   );
   await waitFor(() => expect(ctx.game.isLoaded).toBe(true));
@@ -43,7 +48,7 @@ async function setup(opts: { players?: string[]; pro?: boolean; settings?: objec
       await ctx.pro.updateSettings(opts.settings ?? {});
     });
   }
-  return { onOpenPro };
+  return { onOpenPro, onOpenGameSettings };
 }
 
 async function playCat() {
@@ -73,11 +78,11 @@ describe('undo and pass', () => {
     await setup();
     expect(screen.getByTestId('undo')).toBeDisabled();
     await playCat();
-    expect(screen.getByText('(CAT)')).toBeTruthy();
+    expect(screen.getByText('CAT (+10)')).toBeTruthy();
     expect(current()).toBe('Bob');
     await fireEvent.press(screen.getByTestId('undo'));
     expect(ctx.game.state.players.find((p) => p.name === 'Ann')!.score).toBe(0);
-    expect(screen.queryByText('(CAT)')).toBeNull();
+    expect(screen.queryByText('CAT (+10)')).toBeNull();
   });
 
   it('pass is disabled with one player', async () => {
@@ -91,6 +96,14 @@ describe('undo and pass', () => {
     expect(current()).toBe('Bob');
     await fireEvent.press(screen.getByTestId('pass'));
     expect(current()).toBe('Ann');
+  });
+});
+
+describe('game settings', () => {
+  it('opens from the End Game row, even before a word is played', async () => {
+    const { onOpenGameSettings } = await setup();
+    await fireEvent.press(screen.getByTestId('game-settings'));
+    expect(onOpenGameSettings).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -201,6 +214,120 @@ describe('turn timer', () => {
   });
 });
 
+describe('on the Scores tab', () => {
+  const show = (showTurn: boolean) =>
+    screen.rerender(
+      <Wrapper>
+        <GameControls showTurn={showTurn} onOpenPro={() => {}} onOpenGameSettings={() => {}} getDurationMinutes={() => 7} />
+      </Wrapper>,
+    );
+
+  it('hides the turn, undo/pass and ranking, but keeps the turn timer and the other buttons', async () => {
+    await setup({ pro: true, settings: { timerEnabled: true, timerMinutes: 2 } });
+    await playCat();
+    const timer = screen.getByTestId('timer-display', { includeHiddenElements: true });
+    expect(screen.getByTestId('pass')).toBeVisible();
+
+    await show(false);
+    for (const id of ['undo', 'pass', 'timer-display']) {
+      expect(screen.getByTestId(id, { includeHiddenElements: true })).not.toBeVisible();
+    }
+    expect(screen.getByTestId('timer-display', { includeHiddenElements: true })).toBe(timer); // not restarted
+    expect(screen.getByTestId('game-settings')).toBeVisible();
+    expect(screen.getByText('End Game')).toBeVisible();
+
+    await show(true);
+    expect(screen.getByTestId('pass')).toBeVisible();
+  });
+});
+
+describe('at the end of a game', () => {
+  const open = async (opts = {}) => {
+    await setup(opts);
+    await playCat();
+    await fireEvent.press(screen.getByText('End Game'));
+  };
+
+  it('rematch keeps the players and clears the board and scores', async () => {
+    mockedStats.mockClear();
+    await open();
+    await fireEvent.press(screen.getByTestId('rematch'));
+    const { players, gameStarted, board, currentPlayerId } = ctx.game.state;
+    expect(players.map((p) => [p.name, p.score, p.words.length])).toEqual([['Ann', 0, 0], ['Bob', 0, 0]]);
+    expect(gameStarted).toBe(true);
+    expect(currentPlayerId).toBe(players[0].id);
+    expect(board.flat().some(Boolean)).toBe(false);
+    expect(mockedStats).toHaveBeenCalledTimes(1); // the finished game still counts
+    expect(screen.queryByTestId('rematch')).toBeNull();
+  });
+
+  it('shares a story or a grid picture at full size, and can go back', async () => {
+    await open();
+    await fireEvent.press(screen.getByText('Share final scores'));
+    expect(screen.getByText('Ann wins!')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Share image'));
+    expect(shareImage).toHaveBeenLastCalledWith(expect.anything(), 1080, 1920);
+    await fireEvent.press(screen.getByText('Instagram grid'));
+    await fireEvent.press(screen.getByText('Share image'));
+    expect(shareImage).toHaveBeenLastCalledWith(expect.anything(), 1080, 1440);
+    await fireEvent.press(screen.getByText('Back'));
+    expect(screen.getByTestId('rematch')).toBeTruthy();
+  });
+
+  it('says so when sharing fails', async () => {
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    (shareImage as jest.Mock).mockRejectedValueOnce(new Error('no'));
+    await open();
+    await fireEvent.press(screen.getByText('Share final scores'));
+    await fireEvent.press(screen.getByText('Share image'));
+    await waitFor(() => expect(screen.getByText(/Couldn't share the image/)).toBeTruthy());
+  });
+});
+
+describe('emailed game summary', () => {
+  const open = async (opts = {}) => {
+    await setup(opts);
+    await playCat();
+    await fireEvent.press(screen.getByText('End Game'));
+  };
+
+  it('sends the board, scores and words, without ending the game', async () => {
+    await open();
+    await fireEvent.press(screen.getByText('Email me a game summary'));
+    expect(screen.queryByText('10 points')).toBeNull(); // makes room for the keyboard
+    await fireEvent.changeText(screen.getByTestId('summary-email'), ' ann@example.com ');
+    await fireEvent.press(screen.getByText('Send summary'));
+    await waitFor(() => expect(screen.getByText('Sent! Check your inbox.')).toBeTruthy());
+    expect(screen.getByText('10 points')).toBeTruthy();
+    const [email, game, language] = (sendGameSummary as jest.Mock).mock.calls[0];
+    expect(email).toBe('ann@example.com');
+    expect(language).toBe('en');
+    expect(game.players).toEqual([{ name: 'Ann', score: 10 }, { name: 'Bob', score: 0 }]);
+    expect(game.turns).toEqual([{ player: 0, word: 'CAT', score: 10 }]);
+    expect(game.board[7]).toBe('       CAT     ');
+    expect(ctx.game.state.players).toHaveLength(2);
+  });
+
+  it('rejects a bad address, and lets you retry after a failure', async () => {
+    (sendGameSummary as jest.Mock).mockClear().mockResolvedValueOnce(false);
+    await open();
+    await fireEvent.press(screen.getByText('Email me a game summary'));
+    await fireEvent.changeText(screen.getByTestId('summary-email'), 'ann@');
+    await fireEvent.press(screen.getByText('Send summary'));
+    expect(screen.getByText('Enter a valid email address.')).toBeTruthy();
+    expect(sendGameSummary).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByTestId('summary-email'), 'ann@example.com');
+    await fireEvent.press(screen.getByText('Send summary'));
+    await waitFor(() => expect(screen.getByText(/Couldn't send it/)).toBeTruthy());
+    expect(screen.getByText('Send summary')).toBeTruthy();
+  });
+
+  it('is only offered to free users', async () => {
+    await open({ pro: true });
+    expect(screen.queryByText('Email me a game summary')).toBeNull();
+  });
+});
+
 describe('word checker', () => {
   it('strips non A-Z, caps at 15 and shows valid / invalid', async () => {
     await setup({ pro: true, settings: { wordChecker: true } });
@@ -217,6 +344,42 @@ describe('word checker', () => {
     mockedCheck.mockResolvedValue({ isValid: false });
     await fireEvent.press(screen.getByText('Check Word'));
     await waitFor(() => expect(screen.getByText('✗ Not Found')).toBeTruthy());
+  });
+
+  it('shows the meaning of a valid word, and of its base word', async () => {
+    const noun = (text: string) => ({ partOfSpeech: 'noun', text });
+    (defineWord as jest.Mock).mockResolvedValueOnce({
+      definition: {
+        meanings: [noun('plural of cat')],
+        base: { word: 'cat', meaning: noun('A small furry pet.') },
+        sourceUrl: 'https://en.wiktionary.org/wiki/cats',
+      },
+    });
+    await setup({ pro: true, settings: { wordChecker: true } });
+    await fireEvent.press(screen.getByText('Word Checker'));
+    await fireEvent.changeText(screen.getByTestId('checker-input'), 'cats');
+    mockedCheck.mockResolvedValue({ isValid: true });
+    await fireEvent.press(screen.getByText('Check Word'));
+    await waitFor(() => expect(screen.getByText(/plural of cat/)).toBeTruthy());
+    expect(defineWord).toHaveBeenCalledWith('CATS');
+    expect(screen.getByText(/A small furry pet\./)).toBeTruthy();
+    expect(screen.getByText('Wiktionary')).toBeTruthy();
+  });
+
+  it('ignores a meaning that arrives after the word was changed', async () => {
+    let answer: (v: unknown) => void = () => {};
+    (defineWord as jest.Mock).mockReturnValueOnce(new Promise((r) => (answer = r)));
+    await setup({ pro: true, settings: { wordChecker: true } });
+    await fireEvent.press(screen.getByText('Word Checker'));
+    await fireEvent.changeText(screen.getByTestId('checker-input'), 'cat');
+    mockedCheck.mockResolvedValue({ isValid: true });
+    await fireEvent.press(screen.getByText('Check Word'));
+    await waitFor(() => expect(screen.getByText('Looking up the meaning...')).toBeTruthy());
+    await fireEvent.changeText(screen.getByTestId('checker-input'), 'dog');
+    await fireEvent.press(screen.getByText('Check Word'));
+    await waitFor(() => expect(screen.getByText('✓ Valid Word!')).toBeTruthy());
+    await act(async () => answer({ definition: { meanings: [{ partOfSpeech: 'noun', text: 'A pet.' }], base: null, sourceUrl: 'x' } }));
+    expect(screen.queryByText(/A pet\./)).toBeNull();
   });
 
   it('shows an error when the check fails (offline)', async () => {

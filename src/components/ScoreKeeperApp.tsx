@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { useGame } from '@/context/GameContext';
-import { Header } from '@/components/Header';
+import { MenuProvider } from '@/components/MenuDrawer';
+import { TopBar } from '@/components/TopBar';
+import { GamePanel } from '@/components/GamePanel';
 import { Board } from '@/components/Board';
 import { ScoreView } from '@/components/ScoreView';
 import { PlayerSetup } from '@/components/PlayerSetup';
@@ -16,15 +18,23 @@ export function ScoreKeeperApp({ children }: { children?: React.ReactNode }) {
   const { state, isLoaded } = useGame();
   const [viewMode, setViewMode] = useState<ViewMode>('board');
 
+  // A new game or rematch starts on the board
+  const isFresh = state.players.every((p) => p.words.length === 0);
+  const [wasFresh, setWasFresh] = useState(isFresh);
+  if (isFresh !== wasFresh) {
+    setWasFresh(isFresh);
+    if (isFresh) setViewMode('board');
+  }
+
   // Show loading state while hydrating from localStorage
   if (!isLoaded) {
     return (
       <>
         <div className="min-h-screen flex items-center justify-center">
           <div className="text-center">
-            <div className="w-10 h-10 border-3 border-[#1e3a5f] border-t-transparent
+            <div className="w-10 h-10 border-3 border-primary border-t-transparent
               rounded-full animate-spin mx-auto mb-3"></div>
-            <p className="text-[#1e3a5f]">Loading...</p>
+            <p className="text-primary">Loading...</p>
           </div>
         </div>
         {children}
@@ -35,41 +45,35 @@ export function ScoreKeeperApp({ children }: { children?: React.ReactNode }) {
   // Show player setup if game hasn't started
   if (!state.gameStarted) {
     return (
-      <div className="min-h-screen flex flex-col">
-        <Header />
-        <main className="py-6 flex-1">
-          <PlayerSetup />
-        </main>
-        {children}
-        <Footer />
-      </div>
+      <MenuProvider>
+        <div className="min-h-screen flex flex-col">
+          <TopBar />
+          <main className="py-6 flex-1">
+            <PlayerSetup />
+          </main>
+          {children}
+          <Footer />
+        </div>
+      </MenuProvider>
     );
   }
 
-  // Main game view
+  // Main game view. The footer's links are in the menu, under About App
   return (
-    <div className="min-h-screen flex flex-col">
-      <Header />
-      <main className="py-4 px-3 flex-1">
-        <div className="max-w-5xl mx-auto">
-          <div className="grid lg:grid-cols-[1fr_280px] gap-4">
-            {/* Main Content Area */}
-            <div>
+    <MenuProvider>
+      <div className="min-h-screen flex flex-col">
+        <TopBar inGame />
+        <main className="pt-3 sm:pt-1 pb-6 px-3 flex-1">
+          <div className="max-w-[560px] lg:max-w-[856px] mx-auto grid lg:grid-cols-[minmax(0,1fr)_280px] gap-4 items-start">
+            <GamePanel viewMode={viewMode} onViewModeChange={setViewMode}>
               {viewMode === 'board' ? <Board /> : <ScoreView />}
-            </div>
-
-            {/* Sidebar Controls */}
+            </GamePanel>
             <div>
-              <GameControls 
-                viewMode={viewMode} 
-                onViewModeChange={setViewMode} 
-              />
+              <GameControls showTurn={viewMode === 'board'} />
             </div>
           </div>
-
-        </div>
-      </main>
-      <Footer />
-    </div>
+        </main>
+      </div>
+    </MenuProvider>
   );
 }

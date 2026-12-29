@@ -1,21 +1,20 @@
 import * as Haptics from 'expo-haptics';
 import { useCallback, useMemo, useState } from 'react';
-import { Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Modal, View, useWindowDimensions } from 'react-native';
 import { BOARD_SIZE } from '@shared/constants';
-import { calculatePlacedWordScore, getPreviewSquares } from '@shared/placement';
+import { calculatePlacedWordScore } from '@shared/placement';
 import type { Direction } from '@shared/types';
 import { useGame } from '@/context/GameContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useLetterValues } from '@/hooks/useLetterValues';
-import { theme } from '@/theme';
+import { makeStyles } from '@/context/ThemeContext';
 import { BingoCelebration } from './BingoCelebration';
 import { BoardSquare } from './BoardSquare';
 import { PlaceWordSheet } from './PlaceWordSheet';
 
 // 15x15 board: port of src/components/Board.tsx. Tapping an empty square opens the
-// Place a Word sheet; tapping a pending tile removes it.
-
-const BOARD_PADDING = 4;
+// Place a Word sheet, which shows its own zoomed-in board; tapping a pending tile removes it.
+// GamePanel draws the frame around it.
 
 /** Square size on a phone: (screen width - 16) / 15, rounded down. */
 export function getSquareSize(width: number): number {
@@ -25,33 +24,15 @@ export function getSquareSize(width: number): number {
 const ROWS = Array.from({ length: BOARD_SIZE }, (_, i) => i);
 
 export function Board() {
+  const styles = useStyles();
   const { state, dispatch } = useGame();
   const { t } = useLanguage();
   const { getValue } = useLetterValues();
   const { width } = useWindowDimensions();
   const [selectedSquare, setSelectedSquare] = useState<{ row: number; col: number } | null>(null);
-  const [previewWord, setPreviewWord] = useState('');
-  const [previewDirection, setPreviewDirection] = useState<Direction>('horizontal');
   const [showBingo, setShowBingo] = useState(false);
 
   const size = getSquareSize(width);
-
-  // Path squares with the letters typed so far
-  const previewMap = useMemo(() => {
-    const map = new Map<string, string | undefined>();
-    if (!selectedSquare) return map;
-    for (const sq of getPreviewSquares(
-      state.board,
-      selectedSquare.row,
-      selectedSquare.col,
-      previewDirection,
-      previewWord,
-      state.pendingTiles,
-    )) {
-      map.set(`${sq.row}-${sq.col}`, sq.letter);
-    }
-    return map;
-  }, [selectedSquare, previewWord, previewDirection, state.board, state.pendingTiles]);
 
   const pendingMap = useMemo(() => {
     const map = new Map<string, (typeof state.pendingTiles)[number]>();
@@ -70,8 +51,6 @@ export function Board() {
       }
       if (state.board[row][col]) return;
       setSelectedSquare({ row, col });
-      setPreviewWord('');
-      setPreviewDirection('horizontal');
     },
     [state.pendingTiles, state.board, dispatch],
   );
@@ -108,18 +87,11 @@ export function Board() {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     }
     setSelectedSquare(null);
-    setPreviewWord('');
   };
 
   const handleClose = () => {
     setSelectedSquare(null);
-    setPreviewWord('');
   };
-
-  const handlePreviewUpdate = useCallback((word: string, direction: Direction) => {
-    setPreviewWord(word);
-    setPreviewDirection(direction);
-  }, []);
 
   const closeBingo = useCallback(() => setShowBingo(false), []);
 
@@ -127,7 +99,7 @@ export function Board() {
 
   return (
     <View>
-      <View style={[styles.board, { width: size * BOARD_SIZE + BOARD_PADDING * 2 }]}>
+      <View>
         {ROWS.map((row) => (
           <View key={row} style={styles.row}>
             {ROWS.map((col) => {
@@ -140,8 +112,6 @@ export function Board() {
                   size={size}
                   tile={state.board[row][col]}
                   pendingTile={pendingMap.get(key) ?? null}
-                  isPreview={previewMap.has(key)}
-                  previewLetter={previewMap.get(key)}
                   isSelectable={isSelectable}
                   getValue={getValue}
                   onPress={handleSquarePress}
@@ -169,7 +139,7 @@ export function Board() {
             board={state.board}
             onPlaceWord={handlePlaceWord}
             onClose={handleClose}
-            onPreviewUpdate={handlePreviewUpdate}
+            onMoveStart={(row, col) => setSelectedSquare({ row, col })}
           />
         ) : showBingo ? (
           <BingoCelebration onComplete={closeBingo} t={t.bingo} />
@@ -179,17 +149,6 @@ export function Board() {
   );
 }
 
-const styles = StyleSheet.create({
-  board: {
-    alignSelf: 'center',
-    padding: BOARD_PADDING,
-    backgroundColor: theme.colors.navy,
-    borderRadius: 8,
-    shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
-  },
+const useStyles = makeStyles(() => ({
   row: { flexDirection: 'row' },
-});
+}));

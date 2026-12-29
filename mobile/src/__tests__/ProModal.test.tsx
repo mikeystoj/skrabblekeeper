@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { Platform } from 'react-native';
 import Purchases from 'react-native-purchases';
 import { getTranslations } from '@shared/i18n';
-import { ProModal } from '@/components/ProModal';
+import { ProPage } from '@/components/ProPage';
 import { appLicense, validateLicense } from '@/lib/api';
 import * as storage from '@/lib/storage';
 import { ctx, Wrapper } from '@/testUtils';
@@ -29,7 +29,7 @@ async function setup() {
   const onClose = jest.fn();
   await render(
     <Wrapper>
-      <ProModal isOpen onClose={onClose} />
+      <ProPage onClose={onClose} />
     </Wrapper>,
   );
   // Wait for the store price to load into the Unlock button
@@ -193,7 +193,7 @@ describe('ProModal', () => {
     mocked.getOfferings.mockRejectedValueOnce(new Error('offline'));
     await render(
       <Wrapper>
-        <ProModal isOpen onClose={jest.fn()} />
+        <ProPage onClose={jest.fn()} />
       </Wrapper>,
     );
     expect(await screen.findByText(t.app.unlockPro)).toBeTruthy();

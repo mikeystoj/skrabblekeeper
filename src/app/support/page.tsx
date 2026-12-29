@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { ArticleShell } from '@/components/ArticleShell';
-import { pageMetadata } from '@/lib/seo';
+import { buildFaqJsonLd, pageMetadata } from '@/lib/seo';
 import { SUPPORT_EMAIL } from '@/lib/site';
 import { en } from '@/lib/i18n/en';
 
@@ -25,6 +25,12 @@ const FAQS = [
 export default function SupportPage() {
   return (
     <ArticleShell path={PATH} title={TITLE}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(buildFaqJsonLd(PATH, FAQS.map(({ q, a }) => ({ question: q, answer: a })))).replace(/</g, '\\u003c'),
+        }}
+      />
       <h1 className="text-2xl sm:text-3xl font-bold">Support</h1>
       <p>
         Need a hand with Skrabble Keeper? Check the answers below, or get in touch and we will help.

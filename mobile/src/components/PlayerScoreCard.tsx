@@ -1,18 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import type { Player } from '@shared/types';
 import { useGame } from '@/context/GameContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { theme } from '@/theme';
+import { makeStyles, useTheme } from '@/context/ThemeContext';
+import { alpha } from '@/theme';
 
 interface Props {
   player: Player;
   isCurrentPlayer: boolean;
   rank: number;
+  onEditWord: (wordId: string) => void;
 }
 
-export function PlayerScoreCard({ player, isCurrentPlayer, rank }: Props) {
+export function PlayerScoreCard({ player, isCurrentPlayer, rank, onEditWord }: Props) {
+  const theme = useTheme();
+  const styles = useStyles();
   const { dispatch } = useGame();
   const { t } = useLanguage();
   const [isEditing, setIsEditing] = useState(false);
@@ -29,12 +33,18 @@ export function PlayerScoreCard({ player, isCurrentPlayer, rank }: Props) {
     setIsEditing(false);
   };
 
+  // The current player's header is dark, so everything on it switches to light
+  const onHeader = isCurrentPlayer ? theme.colors.onPrimary : theme.colors.primary;
+  const rankFill =
+    rank !== 1 ? theme.colors.background : isCurrentPlayer ? theme.colors.accent : theme.colors.primary;
+  const rankColor = rank === 1 && !isCurrentPlayer ? theme.colors.onPrimary : theme.colors.primary;
+
   return (
-    <View style={[styles.card, isCurrentPlayer ? styles.current : { backgroundColor: theme.colors.cream }]}>
-      <View style={styles.header}>
+    <View style={[styles.card, isCurrentPlayer && styles.current]}>
+      <View style={[styles.header, isCurrentPlayer && { backgroundColor: theme.colors.primary }]}>
         <View style={styles.left}>
-          <View style={[styles.rank, { backgroundColor: rank === 1 ? theme.colors.navy : '#e8dfd2' }]}>
-            <Text style={[styles.rankText, { color: rank === 1 ? theme.colors.cream2 : theme.colors.navy }]}>{rank}</Text>
+          <View style={[styles.rank, { backgroundColor: rankFill }]}>
+            <Text style={[styles.rankText, { color: rankColor }]}>{rank}</Text>
           </View>
           {isEditing ? (
             <TextInput
@@ -47,9 +57,9 @@ export function PlayerScoreCard({ player, isCurrentPlayer, rank }: Props) {
             />
           ) : (
             <>
-              <Text style={styles.name} numberOfLines={1}>{player.name}</Text>
+              <Text style={[styles.name, { color: onHeader }]} numberOfLines={1}>{player.name}</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Edit player" hitSlop={8} onPress={() => setIsEditing(true)}>
-                <Ionicons name="create-outline" size={16} color="rgba(30,58,95,0.6)" />
+                <Ionicons name="create-outline" size={16} color={alpha(onHeader, 0.7)} />
               </Pressable>
               {isCurrentPlayer && (
                 <View style={styles.badge}>
@@ -59,16 +69,16 @@ export function PlayerScoreCard({ player, isCurrentPlayer, rank }: Props) {
             </>
           )}
         </View>
-        <Text style={styles.score}>{player.score}</Text>
+        <Text style={[styles.score, { color: onHeader }]}>{player.score}</Text>
       </View>
 
       {isEditing && (
         <View style={styles.editRow}>
-          <Pressable accessibilityRole="button" style={[styles.editBtn, { backgroundColor: theme.colors.navy }]} onPress={save}>
-            <Text style={[styles.editBtnText, { color: theme.colors.cream2 }]}>{t.common.save}</Text>
+          <Pressable accessibilityRole="button" style={[styles.editBtn, { backgroundColor: theme.colors.primary }]} onPress={save}>
+            <Text style={[styles.editBtnText, { color: theme.colors.onPrimary }]}>{t.common.save}</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" style={[styles.editBtn, { backgroundColor: '#e8dfd2' }]} onPress={cancel}>
-            <Text style={[styles.editBtnText, { color: theme.colors.navy }]}>{t.common.cancel}</Text>
+          <Pressable accessibilityRole="button" style={[styles.editBtn, { backgroundColor: theme.colors.surface }]} onPress={cancel}>
+            <Text style={[styles.editBtnText, { color: theme.colors.primary }]}>{t.common.cancel}</Text>
           </Pressable>
         </View>
       )}
@@ -83,15 +93,25 @@ export function PlayerScoreCard({ player, isCurrentPlayer, rank }: Props) {
           player.words
             .slice()
             .reverse()
-            .map((word) => {
+            .map((word, i) => {
               const hasBreakdown = !!word.breakdown && word.breakdown.length > 1;
               const isMulti = word.word.includes(' + ');
               const parts = isMulti ? word.word.split(' + ') : [word.word];
               return (
-                <View key={word.id} style={styles.wordRow}>
+                <Pressable
+                  key={word.id}
+                  testID={`word-${word.word}`}
+                  accessibilityRole="button"
+                  accessibilityHint={t.app.editWord}
+                  style={({ pressed }) => [styles.wordRow, i > 0 && styles.divider, pressed && { opacity: 0.6 }]}
+                  onPress={() => onEditWord(word.id)}
+                >
                   <View style={styles.wordTop}>
                     <Text style={styles.word}>{hasBreakdown ? word.breakdown![0].word : parts[0]}</Text>
-                    <Text style={styles.word}>+{word.score}</Text>
+                    <View style={styles.wordEnd}>
+                      <Text style={styles.word}>+{word.score}</Text>
+                      <Ionicons name="pencil" size={12} color={alpha(theme.colors.primary, 0.45)} />
+                    </View>
                   </View>
                   {hasBreakdown && (
                     <View style={styles.chips}>
@@ -108,7 +128,7 @@ export function PlayerScoreCard({ player, isCurrentPlayer, rank }: Props) {
                   {!hasBreakdown && isMulti && parts.length > 1 && (
                     <Text style={styles.also}>also formed: {parts.slice(1).join(', ')}</Text>
                   )}
-                </View>
+                </Pressable>
               );
             })
         )}
@@ -117,32 +137,33 @@ export function PlayerScoreCard({ player, isCurrentPlayer, rank }: Props) {
   );
 }
 
-const navy = theme.colors.navy;
-const styles = StyleSheet.create({
-  card: { borderRadius: 8, padding: 12 },
-  current: { backgroundColor: '#d4c4a8', borderWidth: 2, borderColor: navy },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+const useStyles = makeStyles((theme) => ({
+  card: { borderRadius: 10, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: '#fff', overflow: 'hidden' },
+  current: { borderWidth: 2, borderColor: theme.colors.primary },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: theme.colors.surface },
   left: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   rank: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   rankText: { fontFamily: theme.fontFamily.bold, fontSize: 12 },
-  name: { fontFamily: theme.fontFamily.bold, fontSize: 16, color: navy, flexShrink: 1 },
-  input: { fontFamily: theme.fontFamily.bold, fontSize: 14, color: navy, backgroundColor: '#fff', borderWidth: 1, borderColor: '#d4c4a8', borderRadius: 4, paddingHorizontal: 8, paddingVertical: 4, minWidth: 112 },
-  badge: { backgroundColor: '#e8dfd2', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
-  badgeText: { fontFamily: theme.fontFamily.regular, fontSize: 12, color: navy, opacity: 0.7 },
-  score: { fontFamily: theme.fontFamily.bold, fontSize: 24, color: navy },
-  editRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+  name: { fontFamily: theme.fontFamily.bold, fontSize: 16, flexShrink: 1 },
+  input: { fontFamily: theme.fontFamily.bold, fontSize: 14, color: theme.colors.primary, backgroundColor: '#fff', borderWidth: 1, borderColor: theme.colors.border, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 4, minWidth: 112 },
+  badge: { backgroundColor: theme.colors.surface, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
+  badgeText: { fontFamily: theme.fontFamily.regular, fontSize: 12, color: theme.colors.primary, opacity: 0.7 },
+  score: { fontFamily: theme.fontFamily.bold, fontSize: 24 },
+  editRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 10 },
   editBtn: { flex: 1, paddingVertical: 6, borderRadius: 4, alignItems: 'center' },
   editBtnText: { fontFamily: theme.fontFamily.medium, fontSize: 14 },
-  history: { borderTopWidth: 1, borderTopColor: '#d4c4a8', paddingTop: 8, gap: 4 },
-  historyTitle: { fontFamily: theme.fontFamily.medium, fontSize: 12, color: navy, opacity: 0.7, marginBottom: 4 },
-  empty: { fontFamily: theme.fontFamily.regular, fontSize: 12, color: navy, opacity: 0.5, fontStyle: 'italic' },
-  wordRow: { backgroundColor: '#e8dfd2', borderRadius: 4, paddingVertical: 6, paddingHorizontal: 8 },
+  history: { paddingHorizontal: 12, paddingVertical: 10 },
+  historyTitle: { fontFamily: theme.fontFamily.medium, fontSize: 12, color: theme.colors.primary, opacity: 0.7, marginBottom: 4 },
+  empty: { fontFamily: theme.fontFamily.regular, fontSize: 12, color: theme.colors.primary, opacity: 0.5, fontStyle: 'italic' },
+  wordRow: { minHeight: 40, justifyContent: 'center', paddingVertical: 8 },
+  wordEnd: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  divider: { borderTopWidth: 1, borderTopColor: alpha(theme.colors.border, 0.6) },
   wordTop: { flexDirection: 'row', justifyContent: 'space-between' },
-  word: { fontFamily: theme.fontFamily.bold, fontSize: 12, color: navy },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, alignItems: 'center', marginTop: 4, paddingTop: 4, borderTopWidth: 1, borderTopColor: 'rgba(212,196,168,0.5)' },
-  chipLabel: { fontFamily: theme.fontFamily.regular, fontSize: 10, color: 'rgba(30,58,95,0.5)', fontStyle: 'italic' },
-  chip: { backgroundColor: 'rgba(212,196,168,0.6)', borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 },
-  chipText: { fontFamily: theme.fontFamily.regular, fontSize: 10, color: 'rgba(30,58,95,0.8)' },
+  word: { fontFamily: theme.fontFamily.bold, fontSize: 14, color: theme.colors.primary },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, alignItems: 'center', marginTop: 4, paddingTop: 4, borderTopWidth: 1, borderTopColor: alpha(theme.colors.border, 0.5) },
+  chipLabel: { fontFamily: theme.fontFamily.regular, fontSize: 10, color: alpha(theme.colors.primary, 0.5), fontStyle: 'italic' },
+  chip: { backgroundColor: alpha(theme.colors.border, 0.6), borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 },
+  chipText: { fontFamily: theme.fontFamily.regular, fontSize: 10, color: alpha(theme.colors.primary, 0.8) },
   chipBold: { fontFamily: theme.fontFamily.bold },
-  also: { marginTop: 4, fontFamily: theme.fontFamily.regular, fontSize: 10, color: 'rgba(30,58,95,0.6)', fontStyle: 'italic' },
-});
+  also: { marginTop: 4, fontFamily: theme.fontFamily.regular, fontSize: 10, color: alpha(theme.colors.primary, 0.6), fontStyle: 'italic' },
+}));

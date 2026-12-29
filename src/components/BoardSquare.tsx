@@ -14,6 +14,7 @@ interface BoardSquareProps {
   isPreview?: boolean;
   onClick: () => void;
   isSelectable: boolean;
+  tabIndex?: number;
 }
 
 export function BoardSquare({ 
@@ -24,7 +25,8 @@ export function BoardSquare({
   previewLetter,
   isPreview = false,
   onClick, 
-  isSelectable 
+  isSelectable,
+  tabIndex,
 }: BoardSquareProps) {
   const multiplier = BOARD_LAYOUT[row][col];
   const colors = (multiplier && MULTIPLIER_COLORS[multiplier]) || MULTIPLIER_COLORS['default'];
@@ -56,17 +58,17 @@ export function BoardSquare({
           : 'bg-stone-100 text-stone-600 shadow-sm';
       }
       return isPending
-        ? 'bg-[#faf8f5] text-[#1e3a5f] ring-2 ring-[#1e3a5f] shadow-md scale-105'
-        : 'bg-[#f5f0e8] text-[#1e3a5f] shadow-sm';
+        ? 'bg-paper text-primary ring-2 ring-primary shadow-md scale-105'
+        : 'bg-on-primary text-primary shadow-sm';
     }
     if (isPreview && previewLetter) {
       if (previewIsBlank) {
         return 'bg-stone-200 text-stone-600 shadow-sm';
       }
-      return 'bg-[#e8dfd2] text-[#1e3a5f] ring-1 ring-[#1e3a5f] shadow-sm';
+      return 'bg-surface text-primary ring-1 ring-primary shadow-sm';
     }
     if (isPreview) {
-      return 'bg-[#d4c4a8]/50 ring-1 ring-[#1e3a5f]/50';
+      return 'bg-line/50 ring-1 ring-primary/50';
     }
     return `${colors.bg} ${colors.text}`;
   };
@@ -76,11 +78,14 @@ export function BoardSquare({
     if (tileIsBlank || previewIsBlank) {
       return 'border-2 border-dashed border-stone-500';
     }
-    return 'border border-[#1e3a5f]/20';
+    return 'border border-primary/20';
   };
 
   return (
     <button
+      type="button"
+      tabIndex={tabIndex}
+      aria-label={`${String.fromCharCode(65 + col)}${row + 1}${displayTile ? ` ${displayTile.letter.toUpperCase()}` : ''}`}
       onClick={onClick}
       disabled={!isSelectable || !!tile}
       className={`

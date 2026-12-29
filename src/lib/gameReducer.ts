@@ -69,11 +69,11 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const players = [...state.players];
       const [movedPlayer] = players.splice(fromIndex, 1);
       players.splice(toIndex, 0, movedPlayer);
-      // Update currentPlayerId to the first player after reorder
+      // Before the game starts, the first player goes first. Mid-game it stays the same player's turn.
       return { 
         ...state, 
         players,
-        currentPlayerId: players[0]?.id || null,
+        currentPlayerId: state.gameStarted ? state.currentPlayerId : players[0]?.id || null,
       };
     }
 
@@ -260,6 +260,38 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         players,
         currentPlayerId: lastWordInfo.playerId,
         pendingTiles: [],
+      };
+    }
+
+    // Check with planWordEdit / getDependentWord first: these apply the change as given
+    case 'EDIT_WORD':
+    case 'DELETE_WORD': {
+      const owner = state.players.find(p => p.words.some(w => w.id === action.wordId));
+      const old = owner?.words.find(w => w.id === action.wordId);
+      if (!owner || !old) return state;
+
+      const board = state.board.map(row => [...row]);
+      for (const tile of old.tiles) board[tile.row][tile.col] = null;
+
+      let edited: PlayedWord | null = null;
+      if (action.type === 'EDIT_WORD') {
+        const tiles = action.tiles.map(t => ({ ...t, playerId: owner.id, isPending: false }));
+        for (const tile of tiles) board[tile.row][tile.col] = tile;
+        edited = { ...old, word: action.word, score: action.score, breakdown: action.breakdown, tiles };
+      }
+
+      return {
+        ...state,
+        board,
+        players: state.players.map(p =>
+          p.id !== owner.id
+            ? p
+            : {
+                ...p,
+                score: p.score - old.score + (edited?.score ?? 0),
+                words: p.words.flatMap(w => (w.id !== old.id ? [w] : edited ? [edited] : [])),
+              }
+        ),
       };
     }
 

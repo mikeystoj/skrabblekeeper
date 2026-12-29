@@ -18,14 +18,18 @@ Skrabble Keeper is a scoring companion for the physical Scrabble® board game. I
 - Automatic 50-point bingo bonus when all 7 tiles are played
 - Blank tiles score 0 points
 - Up to 4 players, with turn-by-turn word history and running totals
-- Pass turn and undo
+- Pass turn, undo, and edit or delete earlier words
+- Change the turn order or whose go it is during a game
+- Rematch with the same players
+- Save or share a picture of the final board and scores
+- Email yourself the final board, scores and every word played
 - Game is saved in the browser, so refreshing the page keeps the scores
 - Can be added to the home screen and used like an app
 - Official letter values for English, German, French, Spanish and Italian Scrabble editions, chosen per game (Spanish CH, LL and RR double-letter tiles not yet supported)
 - Interface in English, German, French, Spanish and Italian
 - No account or sign-up required
 
-## Keeper Pro (optional, one-time US$10, lifetime)
+## Keeper Pro (optional, one-time US$10, A$15, C$15, €10 or £10 depending on country, lifetime)
 
 - Dictionary word checker
 - Game history and personal stats
@@ -33,6 +37,7 @@ Skrabble Keeper is a scoring companion for the physical Scrabble® board game. I
 - Word lookup and point calculator
 - Extra letters from other languages that can be mixed into any game
 - Turn timer for competitive play
+- Four colour themes
 - Use on up to 5 devices per license
 
 ## How to keep score
@@ -67,6 +72,10 @@ Skrabble Keeper is a scoring companion for the physical Scrabble® board game. I
 - App: https://www.skrabblekeeper.com
 - How to score Scrabble (rules and worked examples): https://www.skrabblekeeper.com/how-to-score-scrabble
 - Scrabble letter values and tile counts: https://www.skrabblekeeper.com/scrabble-letter-values
+- Support and refunds: https://www.skrabblekeeper.com/support
+- Privacy policy: https://www.skrabblekeeper.com/privacy
+- Score calculator for a single word: https://www.skrabblekeeper.com/scrabble-score-calculator
+- Printable score sheet (free, one page, up to 4 players): https://www.skrabblekeeper.com/scrabble-score-sheet
 - In German: https://www.skrabblekeeper.com/de
 - In French: https://www.skrabblekeeper.com/fr
 - In Spanish: https://www.skrabblekeeper.com/es

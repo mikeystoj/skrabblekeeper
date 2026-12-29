@@ -84,7 +84,7 @@ BUILT FOR GAME NIGHT
 
 KEEPER PRO (ONE-TIME PURCHASE)
 Unlock everything with a single in-app purchase. No subscription.
-• Dictionary validation: check whether a word is valid
+• Dictionary validation: check whether a word is valid and see what it means
 • Game history: track all your games
 • Saved players for quick setup
 • Letter sets for multiple languages
@@ -98,6 +98,8 @@ PRIVATE BY DESIGN
 No sign-up, no ads, no tracking. Your current game stays on your device.
 
 Available in English, German, Spanish, French and Italian.
+
+Word meanings from Wiktionary (CC BY-SA 4.0) via FreeDictionaryAPI.com.
 
 Questions or feedback? Email hello@mayke.dev.
 
@@ -175,10 +177,12 @@ data from this app"**, then tick only these:
 | **Purchases → Purchase History** | Yes (Apple/Google process the payment; RevenueCat confirms the Pro entitlement) | Yes (linked to the anonymous purchase ID and Pro license key) | No | App Functionality |
 | **User Content → Other User Content** (Pro settings, saved players, game history; completed-game data for aggregate stats) | Yes | Yes (Pro history is stored against the license key) | No | App Functionality |
 | **Identifiers → User ID** (the random RevenueCat app user ID and the `SK-` license key; no name or email) | Yes | Yes | No | App Functionality |
+| **Contact Info → Email Address** (only if a player asks for a game summary by email) | Yes | Yes | No | App Functionality |
 
 Everything else: **not collected**. In particular:
-- Contact Info (name, email, phone): **not collected** in the app. App purchases do not collect
-  an email. (The website's email for web purchases is outside the app.)
+- Name, phone and address: **not collected**. The email address is optional, used only to send the
+  summary, and not saved in our database, but our email provider keeps delivery records, so it must
+  be declared. App purchases do not collect an email.
 - Player names typed in to set up a game (first names or nicknames) are part of the game
   content above (User Content), not Contact Info: they aren't used to contact anyone or tied to
   a real identity.
@@ -212,12 +216,13 @@ Data types (all: **Collected: yes, Shared: no**, processing is not ephemeral, co
 | --- | --- |
 | **Financial info → Purchase history** | Google Play purchase confirmed through RevenueCat for the Pro unlock |
 | **App activity → Other user-generated content** | Pro settings, saved players and game history (linked to the license key); completed-game data for aggregate statistics |
+| **Personal info → Email address** (this one is **optional**) | Entered only to have a game summary emailed; not used for marketing |
 | **Device or other IDs** | The random RevenueCat app user ID used to look up the purchase |
 
-"Shared: no" is correct because Supabase, RevenueCat and the dictionary lookup service process
+"Shared: no" is correct because Supabase, RevenueCat, Resend and the dictionary lookup service process
 data on our behalf as service providers, which Google's form does not count as sharing.
 
-Not collected: location, personal info (name, email, address, phone), messages, photos/videos,
+Not collected: location, other personal info (name, address, phone), messages, photos/videos,
 audio, health, contacts, calendar, files, web browsing, app info and performance (crash logs,
 diagnostics), and advertising IDs.
 Player names typed for a game are game content (App activity), not "Personal info → Name".

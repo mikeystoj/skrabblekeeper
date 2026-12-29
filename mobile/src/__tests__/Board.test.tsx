@@ -2,11 +2,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
+import { Keyboard } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GameProvider, useGame } from '@/context/GameContext';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { ProProvider, usePro } from '@/context/ProContext';
 import { Board, getSquareSize } from '@/components/Board';
+import { getZoomView } from '@shared/boardZoom';
 import { checkWord } from '@/lib/api';
 import * as storage from '@/lib/storage';
 
@@ -119,11 +121,92 @@ it('shows a letter conflict when crossing a different letter', async () => {
   await setup();
   await placeCat();
   await fireEvent.press(screen.getByTestId('sq-6-8'));
-  await fireEvent.press(screen.getByText('↓'));
+  await fireEvent.press(screen.getByTestId('direction-vertical'));
   await typeWord('BOT');
   expect(screen.getByText(/Letter conflict/)).toBeTruthy();
   expect(screen.getByTestId('place-word')).toBeDisabled();
   expect(screen.getByText('Fix Conflicts')).toBeTruthy();
+});
+
+it('starts in the direction the board suggests, and never overrides a manual choice', async () => {
+  await setup();
+  await placeCat();
+  const selected = (d: string) => screen.getByTestId(`direction-${d}`).props.accessibilityState.selected;
+  await fireEvent.press(screen.getByTestId('sq-6-8')); // above the A
+  expect(selected('vertical')).toBe(true);
+  await fireEvent.press(screen.getByTestId('direction-horizontal'));
+  await typeWord('BAG');
+  expect(selected('horizontal')).toBe(true);
+});
+
+it('does not repeat a crossed letter in the preview', async () => {
+  await setup();
+  await placeCat();
+  await fireEvent.press(screen.getByTestId('sq-6-8'));
+  await typeWord('BAG');
+  expect(within(screen.getByTestId('zoom-6-8')).getByText('B')).toBeTruthy();
+  expect(within(screen.getByTestId('zoom-7-8')).getByText('A')).toBeTruthy();
+  expect(within(screen.getByTestId('zoom-8-8')).getByText('G')).toBeTruthy();
+  expect(within(screen.getByTestId('zoom-9-8')).queryByText(/[A-Z]/)).toBeNull();
+});
+
+it('shows the real score before placing, and that is what is scored', async () => {
+  await setup();
+  await fireEvent.press(screen.getByTestId('sq-7-7'));
+  await typeWord('CAT');
+  expect(screen.getByText('Place Word  +10')).toBeTruthy(); // 5 points, doubled by the star
+  await fireEvent.press(screen.getByTestId('place-word'));
+  expect(player('Ann').score).toBe(10);
+});
+
+it('tapping the zoomed board moves the start and keeps the letters', async () => {
+  await setup();
+  await fireEvent.press(screen.getByTestId('sq-7-3'));
+  await typeWord('CAT');
+  expect(screen.getByTestId('place-word')).toBeDisabled();
+  await fireEvent.press(screen.getByTestId('zoom-7-6'));
+  expect(screen.getByTestId('word-input').props.value).toBe('CAT');
+  await fireEvent.press(screen.getByTestId('place-word'));
+  expect(within(screen.getByTestId('sq-7-6')).getByText('C')).toBeTruthy();
+});
+
+it('hides the on-screen letters while the phone keyboard is open', async () => {
+  const listeners: Record<string, () => void> = {};
+  jest.spyOn(Keyboard, 'addListener').mockImplementation(((name: string, cb: () => void) => {
+    listeners[name] = cb;
+    return { remove: () => {} };
+  }) as never);
+  await setup();
+  await fireEvent.press(screen.getByTestId('sq-7-7'));
+  expect(screen.getByTestId('letter-A')).toBeTruthy();
+  await act(async () => listeners.keyboardDidShow());
+  expect(screen.queryByTestId('letter-A')).toBeNull();
+  expect(screen.getByTestId('blank-tile')).toBeTruthy();
+});
+
+describe('getZoomView', () => {
+  // Where a square ends up on screen, undoing the scale-around-centre
+  const at = (v: ReturnType<typeof getZoomView>, index: number, axis: 'x' | 'y') =>
+    v[axis] + (660 - 660 * v.scale) / 2 + index * 44 * v.scale;
+
+  it.each([
+    ['horizontal', 7, 3, 8],
+    ['vertical', 5, 7, 8],
+    ['horizontal', 0, 0, 3],
+    ['horizontal', 14, 7, 8],
+    ['vertical', 7, 14, 8],
+    ['vertical', 0, 0, 15],
+  ] as const)('keeps a %s word at %i,%i (%i letters) fully in view', (dir, row, col, length) => {
+    for (const [w, h] of [[375, 150], [412, 260], [360, 400]]) {
+      const v = getZoomView(w, h, row, col, dir, length);
+      const endRow = dir === 'vertical' ? row + length : row + 1;
+      const endCol = dir === 'horizontal' ? col + length : col + 1;
+      expect(at(v, col, 'x')).toBeGreaterThanOrEqual(-0.01);
+      expect(at(v, row, 'y')).toBeGreaterThanOrEqual(-0.01);
+      expect(at(v, endCol, 'x')).toBeLessThanOrEqual(w + 0.01);
+      expect(at(v, endRow, 'y')).toBeLessThanOrEqual(h + 0.01);
+    }
+  });
 });
 
 it('a seven-letter word shows the bingo overlay with +50 and a haptic', async () => {
@@ -147,7 +230,7 @@ it('blank tile: "?" then C adds a lowercase c worth 0', async () => {
   await fireEvent.press(screen.getByTestId('blank-letter-C'));
   expect(screen.getByTestId('word-input').props.value).toBe('c');
   // preview on the board shows the blank with value 0
-  const sq = screen.getByTestId('sq-7-7');
+  const sq = screen.getByTestId('zoom-7-7');
   expect(within(sq).getByText('C')).toBeTruthy();
   expect(within(sq).getByText('0')).toBeTruthy();
   // the word preview tile too

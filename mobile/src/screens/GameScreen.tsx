@@ -1,63 +1,48 @@
-import { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppHeader } from '@/components/AppHeader';
+import type { ViewMode } from '@shared/types';
 import { Board } from '@/components/Board';
-import { Footer } from '@/components/Footer';
 import { GameControls } from '@/components/GameControls';
+import { GamePanel } from '@/components/GamePanel';
+import type { DrawerPage } from '@/components/MenuDrawer';
 import { ScoreView } from '@/components/ScoreView';
-import { useLanguage } from '@/context/LanguageContext';
-import { theme } from '@/theme';
+import { useGame } from '@/context/GameContext';
+import { makeStyles } from '@/context/ThemeContext';
 
-interface Props {
-  onOpenPro: () => void;
-  onOpenSettings: () => void;
-  onOpenHistory: () => void;
-}
-
-export function GameScreen({ onOpenPro, onOpenSettings, onOpenHistory }: Props) {
-  const { t } = useLanguage();
+export function GameScreen({ onOpen }: { onOpen: (page: DrawerPage) => void }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const [view, setView] = useState<'board' | 'scores'>('board');
-  // Game duration is measured from when the game screen opened (as the web's GameControls mount).
+  const [view, setView] = useState<ViewMode>('board');
+  const { state } = useGame();
+  // Game duration is measured from when the game screen opened (as the web's GameControls mount),
+  // and starts again when the words are cleared for a rematch.
   const startedAt = useRef(Date.now());
-
-  const tab = (mode: 'board' | 'scores', label: string) => (
-    <Pressable
-      testID={`tab-${mode}`}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: view === mode }}
-      style={[styles.tab, view === mode && styles.tabActive]}
-      onPress={() => setView(mode)}
-    >
-      <Text style={[styles.tabText, view === mode && { color: theme.colors.cream2 }]}>{label}</Text>
-    </Pressable>
-  );
+  const isFresh = state.players.every((p) => p.words.length === 0);
+  useEffect(() => {
+    if (!isFresh) return;
+    startedAt.current = Date.now();
+    setView('board');
+  }, [isFresh]);
 
   return (
-    <View style={styles.container}>
-      <AppHeader onOpenPro={onOpenPro} onOpenSettings={onOpenSettings} onOpenHistory={onOpenHistory} />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 12 + insets.bottom }]}>
-        <View style={styles.toggle}>
-          {tab('board', t.gameControls.boardTab)}
-          {tab('scores', t.gameControls.scoresTab)}
-        </View>
-        {view === 'board' ? <Board /> : <ScoreView />}
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: 16 + insets.bottom }]}>
+        <GamePanel view={view} onChangeView={setView} onOpenMenu={() => onOpen('menu')}>
+          {view === 'board' ? <Board /> : <ScoreView />}
+        </GamePanel>
         <GameControls
-          onOpenPro={onOpenPro}
+          showTurn={view === 'board'}
+          onOpenPro={() => onOpen('pro')}
+          onOpenGameSettings={() => onOpen('gameSettings')}
           getDurationMinutes={() => Math.round((Date.now() - startedAt.current) / 60000)}
         />
-        <Footer />
       </ScrollView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.cream },
-  content: { paddingVertical: 12, gap: 12 },
-  toggle: { flexDirection: 'row', marginHorizontal: 12, backgroundColor: '#e8dfd2', borderRadius: 6, padding: 4 },
-  tab: { flex: 1, paddingVertical: 8, borderRadius: 4, alignItems: 'center' },
-  tabActive: { backgroundColor: theme.colors.navy },
-  tabText: { fontFamily: theme.fontFamily.medium, fontSize: 14, color: theme.colors.navy },
-});
+const useStyles = makeStyles((theme) => ({
+  container: { flex: 1, backgroundColor: theme.colors.background },
+  content: { paddingTop: 8, gap: 12 },
+}));

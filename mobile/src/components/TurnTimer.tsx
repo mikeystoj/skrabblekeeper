@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Pressable, Text, View } from 'react-native';
 import { useLanguage } from '@/context/LanguageContext';
-import { theme } from '@/theme';
+import { makeStyles, useTheme } from '@/context/ThemeContext';
+import { alpha } from '@/theme';
 
 interface Props {
   minutes: number;
@@ -18,6 +19,8 @@ export function formatTime(seconds: number): string {
 
 // Remount with a new `key` to reset (per player / minutes change). No auto-pass at 0.
 export function TurnTimer({ minutes, onPass }: Props) {
+  const theme = useTheme();
+  const styles = useStyles();
   const { t } = useLanguage();
   const [remaining, setRemaining] = useState(minutes * 60);
   const [running, setRunning] = useState(true);
@@ -56,12 +59,12 @@ export function TurnTimer({ minutes, onPass }: Props) {
     return () => loop.stop();
   }, [urgent, pulse]);
 
-  const color = remaining <= 10 ? '#ef4444' : remaining <= 30 ? '#f97316' : theme.colors.navy;
+  const color = remaining <= 10 ? '#ef4444' : remaining <= 30 ? '#f97316' : theme.colors.primary;
 
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
-        <Ionicons name="time-outline" size={16} color="rgba(30,58,95,0.6)" />
+        <Ionicons name="time-outline" size={16} color={alpha(theme.colors.primary, 0.6)} />
         <Animated.Text style={[styles.time, { color, opacity: pulse }]} testID="timer-display">
           {formatTime(remaining)}
         </Animated.Text>
@@ -70,7 +73,7 @@ export function TurnTimer({ minutes, onPass }: Props) {
             testID="timer-toggle"
             accessibilityRole="button"
             accessibilityLabel={running ? 'Pause timer' : 'Resume timer'}
-            style={[styles.toggle, { backgroundColor: running ? theme.colors.navy : '#f59e0b' }]}
+            style={[styles.toggle, { backgroundColor: running ? theme.colors.primary : '#f59e0b' }]}
             onPress={() => setRunning((r) => !r)}
           >
             <Ionicons name={running ? 'pause' : 'play'} size={16} color="#fff" />
@@ -90,8 +93,8 @@ export function TurnTimer({ minutes, onPass }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#d4c4a8' },
+const useStyles = makeStyles((theme) => ({
+  wrap: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: theme.colors.border },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   time: { fontFamily: theme.fontFamily.bold, fontSize: 28, fontVariant: ['tabular-nums'] },
   toggle: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
@@ -100,4 +103,4 @@ const styles = StyleSheet.create({
   expiredText: { fontFamily: theme.fontFamily.medium, fontSize: 14, color: '#dc2626' },
   passBtn: { marginTop: 4, backgroundColor: '#ef4444', borderRadius: 4, paddingHorizontal: 12, paddingVertical: 4 },
   passText: { fontFamily: theme.fontFamily.regular, fontSize: 12, color: '#fff' },
-});
+}));

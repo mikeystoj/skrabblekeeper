@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { LETTER_VALUES, BINGO_BONUS, MAX_PLAYERS } from './constants';
-import { PRICE_AMOUNT, CURRENCY } from './stripe';
+import { PRICES } from './pricing';
 
 // Canonical origin (defined in ./site) - the apex domain redirects here
 import { SITE_URL } from './site';
@@ -9,8 +9,8 @@ export const SITE_NAME = 'Skrabble Keeper';
 export const SITE_DESCRIPTION =
   `Free Scrabble score keeper and calculator. Tap words onto an interactive board and Skrabble Keeper adds up letter values, premium squares and the ${BINGO_BONUS}-point bingo for up to ${MAX_PLAYERS} players. No sign-up, works on any phone, tablet or computer.`;
 
-export const PRO_PRICE = (PRICE_AMOUNT / 100).toFixed(2);
-export const PRO_CURRENCY = CURRENCY.toUpperCase();
+export const PRO_PRICE = (PRICES.usd.amount / 100).toFixed(2);
+export const PRO_CURRENCY = 'USD';
 
 // Letters grouped by point value, e.g. [[1, ['A','E',...]], [2, ['D','G']], ...]
 export const LETTERS_BY_VALUE: [number, string[]][] = Object.entries(
@@ -62,7 +62,7 @@ export const FAQS: Faq[] = [
   },
   {
     question: 'Is Skrabble Keeper free?',
-    answer: `Yes. Score keeping, the interactive board and word history are free with no account needed. Keeper Pro is an optional one-time purchase of ${PRO_CURRENCY} $${PRO_PRICE} that adds dictionary word checking, game history and stats, word suggestions, extra letters you can mix into any game and a turn timer.`,
+    answer: `Yes. Score keeping, the interactive board and word history are free with no account needed. Keeper Pro is an optional one-time purchase of US${PRICES.usd.label} (${PRICES.aud.label}, ${PRICES.cad.label}, ${PRICES.eur.label} or ${PRICES.gbp.label}, depending on your country) that adds dictionary word checking, game history and stats, word suggestions, extra letters you can mix into any game, colour themes and a turn timer.`,
   },
   {
     question: 'How many players can Skrabble Keeper track?',
@@ -130,7 +130,7 @@ export function buildJsonLd(content: LandingContent = EN_CONTENT) {
         applicationCategory: 'GameApplication',
         operatingSystem: 'Any (web browser)',
         browserRequirements: 'Requires JavaScript',
-        image: `${SITE_URL}/opengraph-image.png`,
+        image: `${SITE_URL}${ogImage(content.path).url}`,
         publisher: { '@id': `${SITE_URL}/#organization` },
         inLanguage: ['en', 'de', 'fr', 'es', 'it'],
         featureList: [
@@ -139,10 +139,13 @@ export function buildJsonLd(content: LandingContent = EN_CONTENT) {
           `Score tracking for up to ${MAX_PLAYERS} players`,
           `Automatic ${BINGO_BONUS}-point bingo bonus`,
           'Official letter values for English, German, French, Spanish and Italian editions',
-          'Word history per player',
+          'Word history per player, with editing of earlier words',
+          'Shareable picture of the final board and scores',
+          'Final scores and board by email',
           'Dictionary word checker (Pro)',
           'Game history and stats (Pro)',
           'Turn timer (Pro)',
+          'Colour themes (Pro)',
         ],
         offers: [
           {
@@ -174,6 +177,32 @@ export function buildJsonLd(content: LandingContent = EN_CONTENT) {
   };
 }
 
+// Link preview images, drawn by scripts/og-images.mjs into public/og. Social sites cache images by
+// address, so bump the version whenever a design changes.
+const OG_VERSION = 1;
+const OG_IMAGES: Record<string, string> = {
+  '/de': 'Skrabble Keeper: Kostenloser Scrabble Punktezähler',
+  '/fr': 'Skrabble Keeper : Compteur de points Scrabble gratuit',
+  '/es': 'Skrabble Keeper: Contador de puntos de Scrabble gratis',
+  '/it': 'Skrabble Keeper: Segnapunti Scrabble gratuito',
+  '/how-to-score-scrabble': 'How to Score Scrabble, from Skrabble Keeper',
+  '/scrabble-score-calculator': 'Scrabble Score Calculator, from Skrabble Keeper',
+  '/scrabble-score-sheet': 'Printable Scrabble Score Sheet, from Skrabble Keeper',
+  '/scrabble-letter-values': 'Scrabble Letter Values, from Skrabble Keeper',
+};
+
+// The page's own image, or the home page's for pages without one
+export function ogImage(path = '/') {
+  const alt = OG_IMAGES[path];
+  return {
+    url: `/og${alt ? path : '/home'}.png?v=${OG_VERSION}`,
+    width: 1200,
+    height: 630,
+    type: 'image/png',
+    alt: alt ?? 'Skrabble Keeper: Free Scrabble Score Keeper',
+  };
+}
+
 // Full per-page metadata. Next.js replaces (does not merge) a layout's
 // openGraph/twitter objects, so every page sets them completely.
 export function pageMetadata({
@@ -200,6 +229,7 @@ export function pageMetadata({
       type: 'website',
       locale,
       siteName: SITE_NAME,
+      images: [ogImage(path)],
     },
     twitter: {
       card: 'summary_large_image',
@@ -207,7 +237,36 @@ export function pageMetadata({
       creator: '@skrabblekeeper',
       title,
       description,
+      images: [ogImage(path)],
     },
+  };
+}
+
+// When each page's text last changed. Not a build-time date: that would change on every deploy,
+// which teaches search engines to ignore it.
+const PAGE_UPDATED: Record<string, string> = {
+  '/': '2026-12-29',
+  '/privacy': '2026-12-29',
+  '/scrabble-score-calculator': '2026-12-29',
+  '/scrabble-score-sheet': '2026-12-29',
+  '/support': '2026-12-07',
+};
+export const pageUpdated = (path: string) => PAGE_UPDATED[path] ?? '2026-10-25';
+
+// Article structured data for a guide page
+export function buildArticleJsonLd(path: string, title: string, description: string) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: title,
+    description,
+    mainEntityOfPage: `${SITE_URL}${path}`,
+    image: `${SITE_URL}${ogImage(path).url}`,
+    datePublished: '2026-10-25',
+    dateModified: pageUpdated(path),
+    inLanguage: 'en',
+    author: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL },
+    publisher: { '@type': 'Organization', name: SITE_NAME, url: SITE_URL, logo: `${SITE_URL}/icon-512.png` },
   };
 }
 

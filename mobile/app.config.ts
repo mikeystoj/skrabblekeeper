@@ -18,6 +18,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     config: {
       usesNonExemptEncryption: false,
     },
+    infoPlist: {
+      // Without this, "Save Image" in the share sheet crashes the app
+      NSPhotoLibraryAddUsageDescription: 'Lets you save your final score image to your photos.',
+    },
   },
   android: {
     package: 'com.skrabblekeeper.app',

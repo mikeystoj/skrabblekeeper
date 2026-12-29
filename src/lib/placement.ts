@@ -420,8 +420,59 @@ export function checkFirstWordCoversCenter(word: string, startRow: number, start
   }
 }
 
+// How far a line starting at (row, col) is from a tile it would join: 0 when a tile sits
+// directly before the square, otherwise the steps to the next tile ahead (Infinity if none).
+function distanceToTile(board: Board, row: number, col: number, dir: Direction): number {
+  const dr = dir === 'vertical' ? 1 : 0;
+  const dc = dir === 'horizontal' ? 1 : 0;
+  if (board[row - dr]?.[col - dc]) return 0;
+  for (let i = 1; row + dr * i < BOARD_SIZE && col + dc * i < BOARD_SIZE; i++) {
+    if (board[row + dr * i][col + dc * i]) return i;
+  }
+  return Infinity;
+}
+
+// Fewest letters a word from this square needs before it touches the tiles on the board
+function lettersToConnect(board: Board, row: number, col: number, dir: Direction): number {
+  const max = getAvailableSpaces(board, row, col, dir);
+  for (let length = 1; length <= max; length++) {
+    if (checkWordConnectsToBoard(board, 'A'.repeat(length), row, col, dir)) return length;
+  }
+  return Infinity;
+}
+
+/** Best guess at which way a word starting on this square will run. */
+export function guessDirection(board: Board, row: number, col: number): Direction {
+  if (isBoardEmpty(board)) {
+    // The first word has to reach the centre star
+    return col === 7 && row < 7 ? 'vertical' : 'horizontal';
+  }
+  const across = distanceToTile(board, row, col, 'horizontal');
+  const down = distanceToTile(board, row, col, 'vertical');
+  if (across !== down) return across < down ? 'horizontal' : 'vertical';
+  return lettersToConnect(board, row, col, 'vertical') < lettersToConnect(board, row, col, 'horizontal')
+    ? 'vertical'
+    : 'horizontal';
+}
+
+/**
+ * Direction to use for the word typed so far. Only moves away from the current direction when
+ * the word clashes with a tile there and fits cleanly the other way.
+ */
+export function refineDirection(board: Board, word: string, row: number, col: number, current: Direction): Direction {
+  const clashes = (dir: Direction) => getIntersections(board, word, row, col, dir).some(i => !i.matches);
+  if (!word || !clashes(current)) return current;
+  const other: Direction = current === 'horizontal' ? 'vertical' : 'horizontal';
+  const fits =
+    word.length <= getAvailableSpaces(board, row, col, other) &&
+    !clashes(other) &&
+    checkWordConnectsToBoard(board, word, row, col, other);
+  return fits ? other : current;
+}
+
 // Squares along the placement path, with the typed letters assigned in order.
-// Squares holding committed (or pending) tiles are skipped over without consuming a letter.
+// The typed word includes letters already on the board, so a square holding a committed (or
+// pending) tile uses up its letter but is not returned: the tile itself is already drawn there.
 export function getPreviewSquares(
   board: Board,
   row: number,
@@ -439,6 +490,7 @@ export function getPreviewSquares(
   while (r < BOARD_SIZE && c < BOARD_SIZE) {
     // Skip squares with committed tiles or pending tiles
     if (board[r][c] || pending.some(t => t.row === r && t.col === c)) {
+      letterIndex++;
       if (dir === 'horizontal') {
         c++;
       } else {

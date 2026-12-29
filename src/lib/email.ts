@@ -184,3 +184,19 @@ export function sendSaleAlert(sale: Sale) {
     `Reference: ${sale.reference}`,
   ]);
 }
+
+/** Sends a rendered game summary. Never throws, and never logs who it was for. */
+export async function sendGameSummaryEmail(
+  to: string,
+  message: { subject: string; html: string; text: string }
+): Promise<{ success: boolean }> {
+  try {
+    const from = process.env.RESEND_FROM_EMAIL || 'Skrabble Keeper <noreply@mail.skrabblekeeper.com>';
+    const { error } = await getResend().emails.send({ from, to, ...message });
+    if (error) console.error('Failed to send game summary:', error.name);
+    return { success: !error };
+  } catch (error) {
+    console.error('Failed to send game summary:', error instanceof Error ? error.name : 'unknown error');
+    return { success: false };
+  }
+}

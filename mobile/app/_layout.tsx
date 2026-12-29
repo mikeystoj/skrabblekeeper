@@ -12,21 +12,34 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { GameProvider, useGame } from '@/context/GameContext';
 import { LanguageProvider } from '@/context/LanguageContext';
-import { ProProvider } from '@/context/ProContext';
-import { theme } from '@/theme';
+import { ProProvider, usePro } from '@/context/ProContext';
+import { ThemeProvider, useTheme } from '@/context/ThemeContext';
 
 SplashScreen.preventAutoHideAsync();
 
-// Holds the splash screen (and renders nothing) until fonts and the saved game are ready.
+// Holds the splash screen (and renders nothing) until fonts, the saved game and Pro status are ready.
 function SplashGate({ fontsReady, children }: { fontsReady: boolean; children: ReactNode }) {
   const { isLoaded } = useGame();
-  const ready = fontsReady && isLoaded;
+  const { isReady } = usePro(); // so the saved theme is applied before the first frame
+  const ready = fontsReady && isLoaded && isReady;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
   }, [ready]);
 
   return ready ? <>{children}</> : null;
+}
+
+function Screens() {
+  const theme = useTheme();
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: theme.colors.background },
+      }}
+    />
+  );
 }
 
 export default function RootLayout() {
@@ -41,17 +54,14 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <LanguageProvider>
         <ProProvider>
-          <GameProvider>
-            <SplashGate fontsReady={fontsLoaded || !!fontError}>
-              <StatusBar style="dark" />
-              <Stack
-                screenOptions={{
-                  headerShown: false,
-                  contentStyle: { backgroundColor: theme.colors.cream },
-                }}
-              />
-            </SplashGate>
-          </GameProvider>
+          <ThemeProvider>
+            <GameProvider>
+              <SplashGate fontsReady={fontsLoaded || !!fontError}>
+                <StatusBar style="dark" />
+                <Screens />
+              </SplashGate>
+            </GameProvider>
+          </ThemeProvider>
         </ProProvider>
       </LanguageProvider>
     </SafeAreaProvider>
