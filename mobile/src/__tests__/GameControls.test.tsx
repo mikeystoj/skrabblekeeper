@@ -15,7 +15,12 @@ jest.mock('@/lib/api', () => ({
   statsGameCompleted: jest.fn(async () => {}),
 }));
 jest.mock('@/lib/shareImage', () => ({ shareImage: jest.fn(async () => {}) }));
-jest.mock('@/lib/supabase', () => ({ getSupabase: () => null }));
+jest.mock('@/lib/proData', () => ({
+  fetchSettings: async () => null,
+  storeSettings: async () => true,
+  fetchGames: async () => null,
+  storeGame: async () => true,
+}));
 jest.mock('expo-haptics', () => ({
   notificationAsync: jest.fn(async () => {}),
   NotificationFeedbackType: { Warning: 'warning' },

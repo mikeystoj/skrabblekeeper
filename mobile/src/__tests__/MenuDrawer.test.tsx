@@ -12,7 +12,12 @@ jest.mock('@/lib/api', () => ({
   statsGameStarted: jest.fn(async () => {}),
   statsGameCompleted: jest.fn(async () => {}),
 }));
-jest.mock('@/lib/supabase', () => ({ getSupabase: () => null }));
+jest.mock('@/lib/proData', () => ({
+  fetchSettings: async () => null,
+  storeSettings: async () => true,
+  fetchGames: async () => null,
+  storeGame: async () => true,
+}));
 
 const onClose = jest.fn();
 let themeId = '';
@@ -105,7 +110,7 @@ it('a Pro theme applies at once, survives a restart, and goes when Pro is deacti
   await screen.unmount();
 
   await setup({ pro: true, game: false });
-  expect(themeId).toBe('forest'); // from the copy on the phone: Supabase is offline here
+  expect(themeId).toBe('forest'); // from the copy on the phone: the server is offline here
   await act(async () => ctx.pro.deactivatePro());
   expect(themeId).toBe('classic');
 });

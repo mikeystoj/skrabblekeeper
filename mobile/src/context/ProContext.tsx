@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { statsGameCompleted } from '@/lib/api';
+import { fetchGames, fetchSettings, storeGame, storeSettings } from '@/lib/proData';
 import type { Translations } from '@shared/i18n';
 import {
   configurePurchases,
@@ -20,18 +21,6 @@ import {
   type LicenseOrigin,
   type LicenseSource,
 } from '@/lib/storage';
-import { getSupabase } from '@/lib/supabase';
-
-const SUPABASE_TIMEOUT_MS = 10000;
-
-// Supabase builders are thenables; race them so a stalled request cannot hang the UI.
-function withTimeout<T>(query: PromiseLike<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout>;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('Request timed out')), SUPABASE_TIMEOUT_MS);
-  });
-  return Promise.race([Promise.resolve(query), timeout]).finally(() => clearTimeout(timer));
-}
 
 export type { LicenseOrigin, LicenseSource };
 
@@ -114,18 +103,11 @@ export function ProProvider({ children }: { children: ReactNode }) {
 
   const loadSettings = useCallback(async (key: string) => {
     const edits = settingsEdits.current;
-    try {
-      const supabase = getSupabase();
-      if (!supabase) return;
-      const { data, error } = await withTimeout(
-        supabase.from('user_settings').select('settings').eq('license_key', key).single(),
-      );
-      if (!error && data?.settings && edits === settingsEdits.current) {
-        setSettings({ ...defaultSettings, ...data.settings });
-        void saveCachedSettings(key, data.settings);
-      }
-    } catch (error) {
-      console.warn('Failed to load settings:', error);
+    const saved = (await fetchSettings(key))?.settings;
+    if (saved && edits === settingsEdits.current) {
+      const merged = { ...defaultSettings, ...saved };
+      setSettings(merged);
+      void saveCachedSettings(key, merged);
     }
   }, []);
 
@@ -237,53 +219,15 @@ export function ProProvider({ children }: { children: ReactNode }) {
     settingsEdits.current++;
     setSettings(updated);
     void saveCachedSettings(licenseKey, updated);
-    try {
-      const supabase = getSupabase();
-      if (!supabase) return;
-      const { error } = await withTimeout(
-        supabase.from('user_settings').upsert(
-          { license_key: licenseKey, settings: updated, updated_at: new Date().toISOString() },
-          { onConflict: 'license_key' },
-        ),
-      );
-      if (error) console.warn('Failed to save settings:', error);
-    } catch (error) {
-      console.warn('Failed to save settings:', error);
-    }
+    if (!(await storeSettings(licenseKey, updated))) console.warn('Failed to save settings');
   };
 
   const loadGameHistory = useCallback(async () => {
     if (!licenseKey) return;
     setIsLoadingHistory(true);
-    try {
-      const supabase = getSupabase();
-      if (supabase) {
-        const { data, error } = await withTimeout(
-          supabase
-            .from('games')
-            .select('*')
-            .eq('license_key', licenseKey)
-            .order('played_at', { ascending: false })
-            .limit(50),
-        );
-        if (!error && data) {
-          setGameHistory(
-            data.map((game: Record<string, unknown>) => ({
-              id: game.id as string,
-              playedAt: game.played_at as string,
-              durationMinutes: game.duration_minutes as number | null,
-              players: game.players as GameHistoryEntry['players'],
-              winner: game.winner as string | null,
-              totalTurns: game.total_turns as number | null,
-              settings: game.settings as ProSettings | null,
-              boardState: game.board_state as GameHistoryEntry['boardState'],
-            })),
-          );
-        }
-      }
-    } catch (error) {
-      console.warn('Failed to load game history:', error);
-    }
+    const games = await fetchGames(licenseKey);
+    if (games) setGameHistory(games);
+    else console.warn('Failed to load game history');
     setIsLoadingHistory(false);
   }, [licenseKey]);
 
@@ -293,28 +237,8 @@ export function ProProvider({ children }: { children: ReactNode }) {
 
     // Only save to personal history if Pro
     if (!licenseKey) return;
-    try {
-      const supabase = getSupabase();
-      if (!supabase) return;
-      const { error } = await withTimeout(
-        supabase.from('games').insert({
-          license_key: licenseKey,
-          duration_minutes: gameData.durationMinutes,
-          players: gameData.players,
-          winner: gameData.winner,
-          total_turns: gameData.totalTurns,
-          settings: gameData.settings,
-          board_state: gameData.boardState,
-        }),
-      );
-      if (error) {
-        console.warn('Failed to save game:', error);
-      } else {
-        void loadGameHistory();
-      }
-    } catch (error) {
-      console.warn('Failed to save game:', error);
-    }
+    if (await storeGame(licenseKey, gameData)) void loadGameHistory();
+    else console.warn('Failed to save game');
   };
 
   return (

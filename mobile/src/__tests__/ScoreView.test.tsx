@@ -8,7 +8,12 @@ jest.mock('@/lib/api', () => ({
   statsGameStarted: jest.fn(async () => {}),
   statsGameCompleted: jest.fn(async () => {}),
 }));
-jest.mock('@/lib/supabase', () => ({ getSupabase: () => null }));
+jest.mock('@/lib/proData', () => ({
+  fetchSettings: async () => null,
+  storeSettings: async () => true,
+  fetchGames: async () => null,
+  storeGame: async () => true,
+}));
 
 async function setup() {
   await render(

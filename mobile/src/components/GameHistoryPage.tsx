@@ -94,7 +94,7 @@ function GameCard({ game }: { game: GameHistoryEntry }) {
   );
 }
 
-// Port of the web GameHistory: last 50 games from Supabase, with stats and cards.
+// Port of the web GameHistory: last 50 games from our server, with stats and cards.
 export function GameHistoryPage({ onClose }: { onClose: () => void }) {
   const theme = useTheme();
   const styles = useStyles();

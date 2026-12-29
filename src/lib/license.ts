@@ -90,11 +90,28 @@ export async function getLicenseByPaymentId(stripePaymentId: string): Promise<st
   return data?.license_key ?? null;
 }
 
+// Whether a license key is real. Throws if the database can't be reached.
+export async function licenseExists(licenseKey: string): Promise<boolean> {
+  const supabase = getSupabaseAdmin();
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data, error } = await (supabase as any)
+    .from('licenses')
+    .select('license_key')
+    .eq('license_key', licenseKey)
+    .maybeSingle();
+
+  if (error) {
+    console.error('Failed to look up license:', error);
+    throw new Error('Failed to look up license');
+  }
+
+  return !!data;
+}
+
 // Validate a license key
 export async function validateLicenseKey(licenseKey: string): Promise<(LicenseData & { source: LicenseSource }) | null> {
   const supabase = getSupabaseAdmin();
-  
-  console.log('Validating license key:', licenseKey);
   
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data, error } = await (supabase as any)
@@ -103,10 +120,8 @@ export async function validateLicenseKey(licenseKey: string): Promise<(LicenseDa
     .eq('license_key', licenseKey)
     .single();
   
-  console.log('Supabase response:', { data, error });
-    
   if (error || !data) {
-    console.log('License not found or error:', error);
+    if (error && error.code !== 'PGRST116') console.error('Failed to look up license:', error); // PGRST116 = no such key
     return null;
   }
   
@@ -122,8 +137,6 @@ export async function validateLicenseKey(licenseKey: string): Promise<(LicenseDa
 export async function getLicenseByEmail(email: string): Promise<string | null> {
   const supabase = getSupabaseAdmin();
   
-  console.log('getLicenseByEmail called with:', email);
-  
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data, error } = await (supabase as any)
     .from('licenses')
@@ -133,8 +146,6 @@ export async function getLicenseByEmail(email: string): Promise<string | null> {
     .limit(1)
     .maybeSingle();
   
-  console.log('getLicenseByEmail result:', { data, error });
-    
   if (error || !data) {
     return null;
   }

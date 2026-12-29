@@ -29,7 +29,7 @@ async function readJson(res: Response): Promise<Record<string, unknown>> {
 
 // The timer covers the whole exchange, including reading the body, so a stalled body
 // is aborted at TIMEOUT_MS too. Rejects on network errors/timeouts (callers catch).
-async function request(path: string, init?: RequestInit): Promise<ApiResult> {
+export async function request(path: string, init?: RequestInit): Promise<ApiResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
@@ -41,7 +41,7 @@ async function request(path: string, init?: RequestInit): Promise<ApiResult> {
   }
 }
 
-const jsonInit = (method: string, body: unknown): RequestInit => ({
+export const jsonInit = (method: string, body: unknown): RequestInit => ({
   method,
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(body),
