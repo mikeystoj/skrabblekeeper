@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getStripe, PRICE_AMOUNT, CURRENCY } from '@/lib/stripe';
+import { priceForRequest } from '@/lib/pricing';
+import { getStripe } from '@/lib/stripe';
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,19 +15,20 @@ export async function POST(request: NextRequest) {
 
     // Create Stripe Checkout Session
     const stripe = getStripe();
+    const price = priceForRequest(request);
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       customer_email: email,
       line_items: [
         {
           price_data: {
-            currency: CURRENCY,
+            currency: price.currency,
             product_data: {
               name: 'Skrabble Keeper Pro',
               description: 'Lifetime access to all Pro features',
               images: ['https://www.skrabblekeeper.com/icon-512.png'],
             },
-            unit_amount: PRICE_AMOUNT,
+            unit_amount: price.amount,
           },
           quantity: 1,
         },

@@ -1,6 +1,7 @@
 import {
   appLicense,
   checkWord,
+  defineWord,
   resendLicense,
   statsGameCompleted,
   statsGameStarted,
@@ -32,6 +33,7 @@ describe('api client when offline', () => {
 
   it('never throws and returns failure shapes', async () => {
     expect(await checkWord('CAT')).toBeNull();
+    expect(await defineWord('CAT')).toBeNull();
     await expect(statsGameStarted()).resolves.toBeUndefined();
     await expect(statsGameCompleted(game)).resolves.toBeUndefined();
     expect(await validateLicense('SK-1')).toMatchObject({ valid: false, email: null });
@@ -70,6 +72,20 @@ describe('api client online', () => {
     expect(await resendLicense('a@b.c')).toEqual({ success: false, error: 'none' });
     expect(await appLicense('id')).toEqual({ licenseKey: 'SK-9', status: 200 });
     expect(await appLicense('id')).toEqual({ error: 'no entitlement', status: 403 });
+  });
+
+  it('tells "no meaning" apart from a failed or malformed lookup', async () => {
+    const definition = { meanings: [{ partOfSpeech: 'noun', text: 'A pet.' }], base: null, sourceUrl: 'x' };
+    globalThis.fetch = jest
+      .fn()
+      .mockImplementationOnce(() => ok({ definition }))
+      .mockImplementationOnce(() => ok({ definition: null }))
+      .mockImplementationOnce(() => ok({}))
+      .mockImplementationOnce(() => ok({}, 502));
+    expect(await defineWord('CAT')).toEqual({ definition });
+    expect(await defineWord('CAT')).toEqual({ definition: null });
+    expect(await defineWord('CAT')).toBeNull();
+    expect(await defineWord('CAT')).toBeNull();
   });
 
   it('returns null for checkWord on a non-ok response', async () => {

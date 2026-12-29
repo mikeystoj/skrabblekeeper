@@ -1,5 +1,9 @@
 import { BINGO_BONUS, MAX_PLAYERS } from './constants';
-import { LandingContent, PRO_PRICE } from './seo';
+import { PRICES } from './pricing';
+import { LandingContent } from './seo';
+
+const EUR = `${PRICES.eur.amount / 100} €`;
+const USD = `US${PRICES.usd.label}`;
 
 // Localized landing pages (/de, /fr, /es, /it). Each game is scored with the tile
 // set (edition) chosen at setup, which defaults to the page's language.
@@ -39,7 +43,7 @@ export const LOCALIZED_CONTENT = {
       },
       {
         question: 'Ist Skrabble Keeper kostenlos?',
-        answer: `Ja. Punkte zählen, das interaktive Brett und der Wortverlauf sind kostenlos und ohne Konto nutzbar. Keeper Pro ist ein optionaler Einmalkauf für ${PRO_PRICE} US-Dollar mit Wörterbuchprüfung, Spielverlauf, Wortvorschlägen und Zugtimer.`,
+        answer: `Ja. Punkte zählen, das interaktive Brett und der Wortverlauf sind kostenlos und ohne Konto nutzbar. Keeper Pro ist ein optionaler Einmalkauf für ${EUR} im Euroraum (${USD} in den meisten anderen Ländern) mit Wörterbuchprüfung, Spielverlauf, Wortvorschlägen und Zugtimer.`,
       },
     ],
     trademark: 'Scrabble® ist eine eingetragene Marke von Hasbro, Inc. Skrabble Keeper steht in keiner Verbindung zu Hasbro.',
@@ -79,7 +83,7 @@ export const LOCALIZED_CONTENT = {
       },
       {
         question: 'Skrabble Keeper est-il gratuit ?',
-        answer: `Oui. Le comptage des points, le plateau interactif et l'historique des mots sont gratuits et sans compte. Keeper Pro est un achat unique facultatif de ${PRO_PRICE} dollars US qui ajoute la vérification dans le dictionnaire, l'historique des parties, des suggestions de mots et un minuteur.`,
+        answer: `Oui. Le comptage des points, le plateau interactif et l'historique des mots sont gratuits et sans compte. Keeper Pro est un achat unique facultatif de ${EUR} dans la zone euro (${USD} dans la plupart des autres pays) qui ajoute la vérification dans le dictionnaire, l'historique des parties, des suggestions de mots et un minuteur.`,
       },
     ],
     trademark: "Scrabble® est une marque déposée de Hasbro, Inc. Skrabble Keeper n'est ni affilié ni approuvé par Hasbro.",
@@ -119,7 +123,7 @@ export const LOCALIZED_CONTENT = {
       },
       {
         question: '¿Skrabble Keeper es gratis?',
-        answer: `Sí. Contar puntos, el tablero interactivo y el historial de palabras son gratis y sin cuenta. Keeper Pro es una compra única opcional de ${PRO_PRICE} dólares estadounidenses que añade comprobación en diccionario, historial de partidas, sugerencias de palabras y temporizador.`,
+        answer: `Sí. Contar puntos, el tablero interactivo y el historial de palabras son gratis y sin cuenta. Keeper Pro es una compra única opcional de ${EUR} en la zona euro (${USD} en la mayoría de los demás países) que añade comprobación en diccionario, historial de partidas, sugerencias de palabras y temporizador.`,
       },
     ],
     trademark: 'Scrabble® es una marca registrada de Hasbro, Inc. Skrabble Keeper no está afiliado ni respaldado por Hasbro.',
@@ -159,7 +163,7 @@ export const LOCALIZED_CONTENT = {
       },
       {
         question: 'Skrabble Keeper è gratuito?',
-        answer: `Sì. Il conteggio dei punti, il tabellone interattivo e la cronologia delle parole sono gratuiti e senza account. Keeper Pro è un acquisto unico facoltativo di ${PRO_PRICE} dollari USA che aggiunge il controllo nel dizionario, la cronologia delle partite, i suggerimenti di parole e il timer.`,
+        answer: `Sì. Il conteggio dei punti, il tabellone interattivo e la cronologia delle parole sono gratuiti e senza account. Keeper Pro è un acquisto unico facoltativo di ${EUR} nell'area euro (${USD} nella maggior parte degli altri paesi) che aggiunge il controllo nel dizionario, la cronologia delle partite, i suggerimenti di parole e il timer.`,
       },
     ],
     trademark: 'Scrabble® è un marchio registrato di Hasbro, Inc. Skrabble Keeper non è affiliato né approvato da Hasbro.',

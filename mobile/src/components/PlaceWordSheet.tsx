@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import {
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -13,21 +12,27 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ALPHABET, BOARD_SIZE } from '@shared/constants';
 import {
   type Board as BoardGrid,
+  calculatePlacedWordScore,
   checkFirstWordCoversCenter,
   checkWordConnectsToBoard,
-  faceValuePreview,
   filterWordInput,
   getAvailableSpaces,
   getIntersections,
+  guessDirection,
   isBoardEmpty,
+  refineDirection,
 } from '@shared/placement';
 import { isBlankTile } from '@shared/scoring';
 import type { Direction } from '@shared/types';
+import { useLanguage } from '@/context/LanguageContext';
 import { usePro } from '@/context/ProContext';
+import { useKeyboardOpen } from '@/hooks/useKeyboardOpen';
 import { useLetterValues } from '@/hooks/useLetterValues';
 import { checkWord } from '@/lib/api';
-import { theme } from '@/theme';
+import { makeStyles, useTheme } from '@/context/ThemeContext';
+import { alpha } from '@/theme';
 import { BlankPicker } from './BlankPicker';
+import { BoardZoom } from './BoardZoom';
 
 // "Place a Word" bottom sheet: port of LetterPickerEnhanced in src/components/Board.tsx.
 // Strings are hard-coded English, as on the web.
@@ -38,14 +43,15 @@ interface PlaceWordSheetProps {
   board: BoardGrid;
   onPlaceWord: (word: string, direction: Direction) => void;
   onClose: () => void;
-  onPreviewUpdate: (word: string, direction: Direction) => void;
+  /** Start the word on a different square (tapped on the zoomed board). */
+  onMoveStart: (row: number, col: number) => void;
 }
 
 type CheckStatus = 'idle' | 'checking' | 'valid' | 'invalid';
 
 const SHEET_PADDING = 16;
 const GRID_GAP = 4;
-const GRID_COLS = 9;
+const GRID_COLS = 10;
 
 const STONE = {
   s50: '#fafaf9',
@@ -56,8 +62,6 @@ const STONE = {
   s500: '#78716c',
   s700: '#44403c',
 };
-const SAND = '#e8dfd2';
-const SAND_DARK = '#d4c4a8';
 
 export function PlaceWordSheet({
   startRow,
@@ -65,14 +69,21 @@ export function PlaceWordSheet({
   board,
   onPlaceWord,
   onClose,
-  onPreviewUpdate,
+  onMoveStart,
 }: PlaceWordSheetProps) {
+  const theme = useTheme();
+  const styles = useStyles();
   const { isPro, settings } = usePro();
+  const { t } = useLanguage();
   const { baseLetters, extraLetters, getValue } = useLetterValues();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [word, setWord] = useState('');
-  const [direction, setDirection] = useState<Direction>('horizontal');
+  const [direction, setDirection] = useState<Direction>(() => guessDirection(board, startRow, startCol));
+  // Once the player picks a direction themselves, stop guessing
+  const [directionLocked, setDirectionLocked] = useState(false);
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const keyboardOpen = useKeyboardOpen();
   const [showBlankPicker, setShowBlankPicker] = useState(false);
   const [checkStatus, setCheckStatus] = useState<CheckStatus>('idle');
   const [checkError, setCheckError] = useState<string | null>(null);
@@ -106,10 +117,11 @@ export function PlaceWordSheet({
   const hasPlacementError = !connectsToBoard || !coversCenter;
   const canSubmit = word.length > 0 && !hasConflicts && !hasPlacementError;
 
-  // Board path preview follows the typed word and direction
+  // Open the keyboard once the sheet is on screen (see focusInput)
   useEffect(() => {
-    onPreviewUpdate(word, direction);
-  }, [word, direction, onPreviewUpdate]);
+    const timer = setTimeout(() => inputRef.current?.focus(), 150);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Invalidate any in-flight check on unmount
   useEffect(
@@ -126,6 +138,26 @@ export function PlaceWordSheet({
       setCheckError(null);
     }
     setWord(next);
+    if (!directionLocked) {
+      setDirection(
+        next
+          ? refineDirection(board, next, startRow, startCol, direction)
+          : guessDirection(board, startRow, startCol),
+      );
+    }
+  };
+
+  // Start the word on another square, keeping the letters typed so far
+  const handleMoveStart = (row: number, col: number) => {
+    if (row === startRow && col === startCol) return;
+    const next = refineDirection(board, word, row, col, guessDirection(board, row, col));
+    setDirectionLocked(false);
+    setDirection(next);
+    checkSeq.current++;
+    setCheckStatus('idle');
+    setCheckError(null);
+    setWord(word.slice(0, getAvailableSpaces(board, row, col, next)));
+    onMoveStart(row, col);
   };
 
   const handleChangeText = (raw: string) => {
@@ -149,10 +181,13 @@ export function PlaceWordSheet({
   const handleBackspace = () => changeWord(word.slice(0, -1));
 
   const handleDirectionChange = (next: Direction) => {
+    setDirectionLocked(true);
     setDirection(next);
+    checkSeq.current++;
+    setCheckStatus('idle');
+    setCheckError(null);
     // Trim the word if it exceeds the new direction's squares
-    const max = next === 'horizontal' ? horizontalSpaces : verticalSpaces;
-    if (word.length > max) changeWord(word.slice(0, max));
+    setWord(word.slice(0, next === 'horizontal' ? horizontalSpaces : verticalSpaces));
   };
 
   // Full word including prefix and suffix tiles already on the board
@@ -213,14 +248,10 @@ export function PlaceWordSheet({
     if (canSubmit) onPlaceWord(word, direction);
   };
 
-  // "+N" preview: face value of new tiles only (existing board tiles add nothing)
-  const previewScore = faceValuePreview(
-    word
-      .split('')
-      .filter((_, i) => !intersections.some((int) => int.wordIndex === i))
-      .join(''),
-    getValue,
-  );
+  // The score this move will get: multipliers, crossing words and the 7-tile bonus included
+  const previewScore = word
+    ? calculatePlacedWordScore(board, word, startRow, startCol, direction, getValue).totalScore
+    : 0;
 
   const buttonSize = Math.floor((width - SHEET_PADDING * 2 - GRID_GAP * (GRID_COLS - 1)) / GRID_COLS);
   const blankButtonSize = Math.floor((width - 64 - GRID_GAP * (GRID_COLS - 1)) / GRID_COLS);
@@ -230,54 +261,62 @@ export function PlaceWordSheet({
     // Android is edge-to-edge (SDK 54+), so the Modal window is not resized for the
     // keyboard there either: pad on both platforms.
     <KeyboardAvoidingView style={styles.flex} behavior="padding">
-      {/* Tap above the sheet to close (the board stays visible here) */}
-      <Pressable style={styles.flex} onPress={onClose} accessibilityLabel="Close" />
+      <View style={[styles.zoom, { paddingTop: insets.top }]}>
+        <BoardZoom
+          board={board}
+          startRow={startRow}
+          startCol={startCol}
+          direction={direction}
+          word={word}
+          getValue={getValue}
+          onSelect={handleMoveStart}
+        />
+      </View>
 
-      <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+      <View style={[styles.sheet, { paddingBottom: keyboardOpen ? 8 : Math.max(insets.bottom, 12) }]}>
         <View style={styles.headerRow}>
-          <Text style={styles.title}>Place a Word</Text>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}>
+          <View style={styles.toggle}>
+            {(['horizontal', 'vertical'] as const).map((d) => {
+              const active = direction === d;
+              return (
+                <Pressable
+                  key={d}
+                  testID={`direction-${d}`}
+                  onPress={() => handleDirectionChange(d)}
+                  accessibilityRole="button"
+                  accessibilityLabel={d === 'horizontal' ? t.board.horizontal : t.board.vertical}
+                  accessibilityState={{ selected: active }}
+                  style={[styles.toggleBtn, active && styles.toggleBtnActive]}
+                >
+                  <Text style={[styles.toggleArrow, active && styles.toggleTextActive]}>
+                    {d === 'horizontal' ? '→' : '↓'}
+                  </Text>
+                  <Text style={[styles.toggleCount, active && styles.toggleTextActive]}>
+                    {d === 'horizontal' ? t.board.horizontal : t.board.vertical}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          <Pressable testID="close-sheet" onPress={onClose} accessibilityRole="button" accessibilityLabel={t.common.cancel} hitSlop={8} style={styles.closeBtn}>
             <Text style={styles.close}>×</Text>
           </Pressable>
-        </View>
-
-        {/* Direction toggle */}
-        <View style={styles.toggle}>
-          {(['horizontal', 'vertical'] as const).map((d) => {
-            const active = direction === d;
-            return (
-              <Pressable
-                key={d}
-                onPress={() => handleDirectionChange(d)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                style={[styles.toggleBtn, active && styles.toggleBtnActive]}
-              >
-                <Text style={[styles.toggleArrow, active && styles.toggleTextActive]}>
-                  {d === 'horizontal' ? '→' : '↓'}
-                </Text>
-                <Text style={[styles.toggleCount, active && styles.toggleTextActive]}>
-                  ({d === 'horizontal' ? horizontalSpaces : verticalSpaces})
-                </Text>
-              </Pressable>
-            );
-          })}
         </View>
 
         {/* Word input */}
         <View style={styles.inputRow}>
           <TextInput
+            ref={inputRef}
             testID="word-input"
             value={word}
             onChangeText={handleChangeText}
             onSubmitEditing={handleSubmit}
             placeholder="Type letters..."
-            placeholderTextColor="rgba(30,58,95,0.4)"
+            placeholderTextColor={alpha(theme.colors.primary, 0.4)}
             autoCapitalize="characters"
             autoCorrect={false}
             autoComplete="off"
             spellCheck={false}
-            autoFocus
             returnKeyType="done"
             submitBehavior="blurAndSubmit"
             maxLength={maxLength}
@@ -334,9 +373,9 @@ export function PlaceWordSheet({
 
         <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled" bounces={false}>
           {/* Word preview */}
-          {word.length > 0 && (
+          {word.length > 0 && (!keyboardOpen || hasConflicts || hasPlacementError) && (
             <View style={[styles.preview, hasConflicts && styles.previewConflict]}>
-              <View style={styles.previewRow}>
+              {!keyboardOpen && <View style={styles.previewRow}>
                 <View style={styles.previewTiles}>
                   {word.split('').map((letter, i) => {
                     const intersection = intersections.find((int) => int.wordIndex === i);
@@ -370,7 +409,7 @@ export function PlaceWordSheet({
                 <Text style={[styles.previewScore, hasConflicts && styles.previewScoreConflict]}>
                   +{previewScore}
                 </Text>
-              </View>
+              </View>}
 
               {hasConflicts && (
                 <Text style={[styles.warning, styles.warningRed]}>
@@ -390,7 +429,8 @@ export function PlaceWordSheet({
 
           {/* Letter grid */}
           <View style={styles.grid}>
-            {baseLetters.map((letter) => (
+            {/* The phone keyboard already has these */}
+            {!keyboardOpen && baseLetters.map((letter) => (
               <Pressable
                 key={letter}
                 testID={`letter-${letter}`}
@@ -449,9 +489,6 @@ export function PlaceWordSheet({
 
         {/* Actions */}
         <View style={styles.actions}>
-          <Pressable onPress={onClose} accessibilityRole="button" style={[styles.actionBtn, styles.cancelBtn]}>
-            <Text style={styles.cancelText}>Cancel</Text>
-          </Pressable>
           <Pressable
             testID="place-word"
             onPress={handleSubmit}
@@ -464,7 +501,7 @@ export function PlaceWordSheet({
             ]}
           >
             <Text style={hasConflicts || hasPlacementError ? styles.submitErrorText : styles.submitText}>
-              {hasConflicts ? 'Fix Conflicts' : hasPlacementError ? 'Invalid Placement' : 'Place Word'}
+              {hasConflicts ? 'Fix Conflicts' : hasPlacementError ? 'Invalid Placement' : `Place Word${word ? `  +${previewScore}` : ''}`}
             </Text>
           </Pressable>
         </View>
@@ -483,15 +520,12 @@ export function PlaceWordSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((theme) => ({
   flex: { flex: 1 },
   sheet: {
-    backgroundColor: theme.colors.cream,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    backgroundColor: theme.colors.background,
     paddingHorizontal: SHEET_PADDING,
     paddingTop: 12,
-    maxHeight: '88%',
     flexShrink: 1,
     shadowColor: '#000',
     shadowOpacity: 0.2,
@@ -499,10 +533,11 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: -4 },
     elevation: 16,
   },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  title: { fontFamily: theme.fontFamily.bold, fontSize: 18, color: theme.colors.navy },
-  close: { fontSize: 26, lineHeight: 28, color: theme.colors.navy },
-  toggle: { flexDirection: 'row', backgroundColor: SAND, borderRadius: 6, padding: 4, marginBottom: 8 },
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
+  zoom: { flex: 1, minHeight: 130, backgroundColor: theme.colors.primary },
+  closeBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  close: { fontSize: 28, lineHeight: 30, color: theme.colors.primary },
+  toggle: { flex: 1, flexDirection: 'row', backgroundColor: theme.colors.surface, borderRadius: 6, padding: 4 },
   toggleBtn: {
     flex: 1,
     flexDirection: 'row',
@@ -512,10 +547,10 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     borderRadius: 4,
   },
-  toggleBtnActive: { backgroundColor: theme.colors.navy },
-  toggleArrow: { fontFamily: theme.fontFamily.medium, fontSize: 15, color: theme.colors.navy },
-  toggleCount: { fontFamily: theme.fontFamily.medium, fontSize: 12, color: theme.colors.navy },
-  toggleTextActive: { color: theme.colors.cream2 },
+  toggleBtnActive: { backgroundColor: theme.colors.primary },
+  toggleArrow: { fontFamily: theme.fontFamily.medium, fontSize: 15, color: theme.colors.primary },
+  toggleCount: { fontFamily: theme.fontFamily.medium, fontSize: 12, color: theme.colors.primary },
+  toggleTextActive: { color: theme.colors.onPrimary },
   inputRow: { flexDirection: 'row', gap: 8 },
   input: {
     flex: 1,
@@ -525,10 +560,10 @@ const styles = StyleSheet.create({
     fontSize: 18,
     letterSpacing: 3,
     textAlign: 'center',
-    color: theme.colors.navy,
+    color: theme.colors.primary,
     backgroundColor: theme.colors.white,
     borderWidth: 1,
-    borderColor: SAND_DARK,
+    borderColor: theme.colors.border,
     borderRadius: 6,
   },
   inputValid: { borderColor: '#22c55e', backgroundColor: '#f0fdf4' },
@@ -537,16 +572,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     justifyContent: 'center',
     borderRadius: 6,
-    backgroundColor: theme.colors.tan,
+    backgroundColor: theme.colors.accent,
   },
-  checkBtnChecking: { backgroundColor: SAND },
+  checkBtnChecking: { backgroundColor: theme.colors.surface },
   checkBtnValid: { backgroundColor: '#22c55e' },
   checkBtnInvalid: { backgroundColor: '#f87171' },
-  checkText: { fontFamily: theme.fontFamily.medium, fontSize: 14, color: theme.colors.navy },
+  checkText: { fontFamily: theme.fontFamily.medium, fontSize: 14, color: theme.colors.primary },
   checkTextLight: { color: theme.colors.white },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginTop: 4, marginBottom: 8, gap: 4 },
-  meta: { fontFamily: theme.fontFamily.regular, fontSize: 12, color: 'rgba(30,58,95,0.6)', flexShrink: 1 },
-  metaStrong: { color: 'rgba(30,58,95,0.8)' },
+  meta: { fontFamily: theme.fontFamily.regular, fontSize: 12, color: alpha(theme.colors.primary, 0.6), flexShrink: 1 },
+  metaStrong: { color: alpha(theme.colors.primary, 0.8) },
   bold: { fontFamily: theme.fontFamily.bold },
   valid: { fontFamily: theme.fontFamily.medium, fontSize: 12, color: '#16a34a' },
   invalid: { fontFamily: theme.fontFamily.medium, fontSize: 12, color: '#ef4444' },
@@ -557,55 +592,53 @@ const styles = StyleSheet.create({
     padding: 8,
     borderRadius: 6,
     borderWidth: 1,
-    backgroundColor: SAND,
-    borderColor: SAND_DARK,
+    backgroundColor: theme.colors.surface,
+    borderColor: theme.colors.border,
   },
   previewConflict: { backgroundColor: '#fef2f2', borderColor: '#fca5a5' },
   previewRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   previewTiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, flex: 1 },
   pt: { width: 28, height: 28, borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
-  ptNew: { backgroundColor: theme.colors.navy },
-  ptExisting: { backgroundColor: SAND_DARK, opacity: 0.6 },
+  ptNew: { backgroundColor: theme.colors.primary },
+  ptExisting: { backgroundColor: theme.colors.border, opacity: 0.6 },
   ptBlank: { backgroundColor: STONE.s200, borderWidth: 2, borderStyle: 'dashed', borderColor: STONE.s400 },
   ptConflict: { backgroundColor: '#ef4444' },
   ptText: { fontFamily: theme.fontFamily.bold, fontSize: 14 },
-  ptTextLight: { color: theme.colors.cream2 },
-  ptTextNavy: { color: theme.colors.navy },
+  ptTextLight: { color: theme.colors.onPrimary },
+  ptTextNavy: { color: theme.colors.primary },
   ptTextStone: { color: STONE.s700 },
   ptValue: { position: 'absolute', bottom: 0, right: 2, fontSize: 7, opacity: 0.6 },
-  previewScore: { fontFamily: theme.fontFamily.bold, fontSize: 20, color: theme.colors.navy, marginLeft: 8 },
+  previewScore: { fontFamily: theme.fontFamily.bold, fontSize: 20, color: theme.colors.primary, marginLeft: 8 },
   previewScoreConflict: { color: '#dc2626' },
   warning: { marginTop: 8, padding: 8, borderRadius: 4, fontFamily: theme.fontFamily.regular, fontSize: 12 },
   warningRed: { backgroundColor: '#fee2e2', color: '#b91c1c' },
   warningAmber: { backgroundColor: '#fef3c7', color: '#b45309' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP, marginBottom: 8 },
-  letterBtn: { alignItems: 'center', justifyContent: 'center', backgroundColor: SAND, borderRadius: 4 },
-  letterBtnPressed: { backgroundColor: SAND_DARK },
-  letterText: { fontFamily: theme.fontFamily.bold, fontSize: 15, color: theme.colors.navy },
+  letterBtn: { alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.surface, borderRadius: 4 },
+  letterBtnPressed: { backgroundColor: theme.colors.border },
+  letterText: { fontFamily: theme.fontFamily.bold, fontSize: 15, color: theme.colors.primary },
   letterValue: {
     position: 'absolute',
     bottom: 1,
     right: 3,
     fontSize: 8,
-    color: theme.colors.navy,
+    color: theme.colors.primary,
     opacity: 0.5,
   },
-  extraBtn: { backgroundColor: theme.colors.navy },
-  extraText: { color: theme.colors.cream2 },
+  extraBtn: { backgroundColor: theme.colors.primary },
+  extraText: { color: theme.colors.onPrimary },
   extraValue: { opacity: 0.8 },
   blankBtn: { backgroundColor: STONE.s100, borderWidth: 2, borderStyle: 'dashed', borderColor: STONE.s400 },
   blankBtnDisabled: { backgroundColor: STONE.s50, borderColor: STONE.s200 },
   blankText: { fontFamily: theme.fontFamily.bold, fontSize: 13, color: STONE.s500 },
   blankTextDisabled: { color: STONE.s300 },
-  backspaceBtn: { backgroundColor: theme.colors.tan },
-  backspaceText: { fontFamily: theme.fontFamily.bold, fontSize: 18, color: theme.colors.navy },
+  backspaceBtn: { backgroundColor: theme.colors.accent },
+  backspaceText: { fontFamily: theme.fontFamily.bold, fontSize: 18, color: theme.colors.primary },
   disabled: { opacity: 0.4 },
   actions: { flexDirection: 'row', gap: 8, paddingTop: 4 },
   actionBtn: { flex: 1, paddingVertical: 11, borderRadius: 6, alignItems: 'center' },
-  cancelBtn: { backgroundColor: SAND },
-  cancelText: { fontFamily: theme.fontFamily.medium, fontSize: 15, color: theme.colors.navy },
-  submitBtn: { backgroundColor: theme.colors.navy },
-  submitText: { fontFamily: theme.fontFamily.bold, fontSize: 15, color: theme.colors.cream2 },
+  submitBtn: { backgroundColor: theme.colors.primary },
+  submitText: { fontFamily: theme.fontFamily.bold, fontSize: 15, color: theme.colors.onPrimary },
   submitError: { backgroundColor: '#fecaca' },
   submitErrorText: { fontFamily: theme.fontFamily.bold, fontSize: 15, color: '#f87171' },
-});
+}));

@@ -4,7 +4,8 @@ import { Analytics } from "@vercel/analytics/react";
 import { GameProvider } from "@/context/GameContext";
 import { ProProvider } from "@/context/ProContext";
 import { LanguageProvider } from "@/context/LanguageContext";
-import { SITE_URL, SITE_NAME, SITE_DESCRIPTION } from "@/lib/seo";
+import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, ogImage } from "@/lib/seo";
+import { ThemeSync } from "@/components/ThemeSync";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -45,6 +46,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_US",
     siteName: SITE_NAME,
+    images: [ogImage()],
   },
   twitter: {
     card: "summary_large_image",
@@ -52,6 +54,7 @@ export const metadata: Metadata = {
     creator: "@skrabblekeeper",
     title: "Skrabble Keeper - Free Scrabble Score Keeper & Calculator",
     description: "Tap words onto an interactive Scrabble board and get the score instantly. Free for up to 4 players.",
+    images: [ogImage()],
   },
   appleWebApp: {
     capable: true,
@@ -88,6 +91,7 @@ export default function RootLayout({
       <body className={`${dmSans.variable} font-sans antialiased`}>
         <LanguageProvider>
           <ProProvider>
+            <ThemeSync />
             <GameProvider>
               {children}
             </GameProvider>

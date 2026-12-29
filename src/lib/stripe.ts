@@ -15,7 +15,3 @@ export function getStripe(): Stripe {
   }
   return stripeInstance;
 }
-
-export const PRICE_AMOUNT = 1000; // $10.00 in cents
-export const CURRENCY = 'usd';
-

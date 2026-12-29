@@ -1,20 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { MAX_PLAYERS } from '@shared/constants';
 import { TILE_SETS, TILE_SET_IDS, isTileSetId, type TileSetId } from '@shared/tileSets';
 import { useGame } from '@/context/GameContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { usePro } from '@/context/ProContext';
-import { theme } from '@/theme';
+import { makeStyles, useTheme } from '@/context/ThemeContext';
+import { alpha } from '@/theme';
 import { FlagIcon } from './FlagIcon';
-import { Footer } from './Footer';
+import { Logo } from './Logo';
 import { ProBanner } from './ProBanner';
 
-const navy = theme.colors.navy;
 
 export function PlayerSetup({ onOpenPro }: { onOpenPro?: () => void }) {
+  const theme = useTheme();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { state, dispatch } = useGame();
   const { isPro, settings, updateSettings } = usePro();
@@ -45,6 +47,9 @@ export function PlayerSetup({ onOpenPro }: { onOpenPro?: () => void }) {
 
   return (
     <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 8 + insets.bottom }]} keyboardShouldPersistTaps="handled">
+      <View style={styles.logo}>
+        <Logo width={200} />
+      </View>
       <View style={styles.card}>
         <Text style={styles.heading}>{t.playerSetup.addPlayer}</Text>
 
@@ -59,7 +64,7 @@ export function PlayerSetup({ onOpenPro }: { onOpenPro?: () => void }) {
                   style={styles.savedChip}
                   onPress={() => dispatch({ type: 'ADD_PLAYER', name: n })}
                 >
-                  <Ionicons name="add" size={12} color={navy} />
+                  <Ionicons name="add" size={12} color={theme.colors.primary} />
                   <Text style={styles.savedChipText}>{n}</Text>
                 </Pressable>
               ))}
@@ -73,7 +78,7 @@ export function PlayerSetup({ onOpenPro }: { onOpenPro?: () => void }) {
               value={name}
               onChangeText={setName}
               placeholder={t.playerSetup.enterName}
-              placeholderTextColor={theme.colors.tan}
+              placeholderTextColor={theme.colors.accent}
               maxLength={20}
               style={styles.input}
               returnKeyType="done"
@@ -103,7 +108,7 @@ export function PlayerSetup({ onOpenPro }: { onOpenPro?: () => void }) {
               <View key={p.id} style={[styles.playerRow, i === 0 && styles.playerFirst]}>
                 <View style={styles.playerLeft}>
                   <View style={[styles.badge, i === 0 && styles.badgeFirst]}>
-                    <Text style={[styles.badgeText, i === 0 && { color: theme.colors.cream2 }]}>{i + 1}</Text>
+                    <Text style={[styles.badgeText, i === 0 && { color: theme.colors.onPrimary }]}>{i + 1}</Text>
                   </View>
                   <Text style={styles.playerName} numberOfLines={1}>
                     {p.name}
@@ -121,7 +126,7 @@ export function PlayerSetup({ onOpenPro }: { onOpenPro?: () => void }) {
                         style={[styles.iconBtn, i === 0 && styles.dim]}
                         hitSlop={4}
                       >
-                        <Ionicons name="chevron-up" size={20} color={navy} />
+                        <Ionicons name="chevron-up" size={20} color={theme.colors.primary} />
                       </Pressable>
                       <Pressable
                         accessibilityRole="button"
@@ -131,7 +136,7 @@ export function PlayerSetup({ onOpenPro }: { onOpenPro?: () => void }) {
                         style={[styles.iconBtn, i === players.length - 1 && styles.dim]}
                         hitSlop={4}
                       >
-                        <Ionicons name="chevron-down" size={20} color={navy} />
+                        <Ionicons name="chevron-down" size={20} color={theme.colors.primary} />
                       </Pressable>
                     </>
                   )}
@@ -142,7 +147,7 @@ export function PlayerSetup({ onOpenPro }: { onOpenPro?: () => void }) {
                     style={styles.iconBtn}
                     hitSlop={4}
                   >
-                    <Ionicons name="close" size={22} color={navy} />
+                    <Ionicons name="close" size={22} color={theme.colors.primary} />
                   </Pressable>
                 </View>
               </View>
@@ -165,7 +170,7 @@ export function PlayerSetup({ onOpenPro }: { onOpenPro?: () => void }) {
                   style={[styles.editionChip, active && styles.editionChipActive]}
                 >
                   <FlagIcon code={id} />
-                  <Text style={[styles.editionText, active && { color: theme.colors.cream2 }]}>
+                  <Text style={[styles.editionText, active && { color: theme.colors.onPrimary }]}>
                     {TILE_SETS[id].nativeName}
                   </Text>
                 </Pressable>
@@ -190,41 +195,41 @@ export function PlayerSetup({ onOpenPro }: { onOpenPro?: () => void }) {
 
         {!isPro && onOpenPro && <ProBanner onPress={onOpenPro} />}
       </View>
-      <Footer />
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((theme) => ({
   scroll: { padding: 16, paddingBottom: 8 },
-  card: { backgroundColor: theme.colors.cream, borderRadius: 8, padding: 20, elevation: 2, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
-  heading: { fontFamily: theme.fontFamily.bold, fontSize: 20, color: navy, textAlign: 'center', marginBottom: 16 },
+  logo: { alignItems: 'center', marginBottom: 8 },
+  card: { backgroundColor: theme.colors.background, borderRadius: 8, padding: 20, elevation: 2, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 4, shadowOffset: { width: 0, height: 1 } },
+  heading: { fontFamily: theme.fontFamily.bold, fontSize: 20, color: theme.colors.primary, textAlign: 'center', marginBottom: 16 },
   block: { marginBottom: 16 },
-  hint: { fontFamily: theme.fontFamily.regular, fontSize: 12, color: 'rgba(30,58,95,0.6)' },
-  label: { fontFamily: theme.fontFamily.medium, fontSize: 14, color: navy },
+  hint: { fontFamily: theme.fontFamily.regular, fontSize: 12, color: alpha(theme.colors.primary, 0.6) },
+  label: { fontFamily: theme.fontFamily.medium, fontSize: 14, color: theme.colors.primary },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  savedChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#e8dfd2', borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12, marginTop: 8 },
-  savedChipText: { fontFamily: theme.fontFamily.medium, fontSize: 14, color: navy },
+  savedChip: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: theme.colors.surface, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12, marginTop: 8 },
+  savedChipText: { fontFamily: theme.fontFamily.medium, fontSize: 14, color: theme.colors.primary },
   addRow: { flexDirection: 'row', gap: 8 },
-  input: { flex: 1, borderWidth: 1, borderColor: '#d4c4a8', borderRadius: 6, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: theme.colors.white, color: navy, fontFamily: theme.fontFamily.regular, fontSize: 16 },
-  addBtn: { backgroundColor: navy, borderRadius: 6, paddingHorizontal: 16, justifyContent: 'center' },
-  addBtnText: { fontFamily: theme.fontFamily.medium, fontSize: 16, color: theme.colors.cream2 },
+  input: { flex: 1, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: theme.colors.white, color: theme.colors.primary, fontFamily: theme.fontFamily.regular, fontSize: 16 },
+  addBtn: { backgroundColor: theme.colors.primary, borderRadius: 6, paddingHorizontal: 16, justifyContent: 'center' },
+  addBtnText: { fontFamily: theme.fontFamily.medium, fontSize: 16, color: theme.colors.onPrimary },
   disabled: { opacity: 0.4 },
-  count: { fontFamily: theme.fontFamily.regular, fontSize: 12, color: navy, opacity: 0.7, marginTop: 8 },
-  playerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 8, borderRadius: 6, backgroundColor: '#e8dfd2' },
-  playerFirst: { backgroundColor: 'rgba(30,58,95,0.1)', borderWidth: 1, borderColor: 'rgba(30,58,95,0.3)' },
+  count: { fontFamily: theme.fontFamily.regular, fontSize: 12, color: theme.colors.primary, opacity: 0.7, marginTop: 8 },
+  playerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 8, borderRadius: 6, backgroundColor: theme.colors.surface },
+  playerFirst: { backgroundColor: alpha(theme.colors.primary, 0.1), borderWidth: 1, borderColor: alpha(theme.colors.primary, 0.3) },
   playerLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
   playerRight: { flexDirection: 'row', alignItems: 'center' },
-  badge: { width: 24, height: 24, borderRadius: 12, backgroundColor: theme.colors.tan, alignItems: 'center', justifyContent: 'center' },
-  badgeFirst: { backgroundColor: navy },
-  badgeText: { fontFamily: theme.fontFamily.bold, fontSize: 12, color: navy },
-  playerName: { flexShrink: 1, fontFamily: theme.fontFamily.medium, fontSize: 16, color: navy },
-  goesFirst: { fontFamily: theme.fontFamily.regular, fontSize: 12, color: 'rgba(30,58,95,0.6)' },
+  badge: { width: 24, height: 24, borderRadius: 12, backgroundColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center' },
+  badgeFirst: { backgroundColor: theme.colors.primary },
+  badgeText: { fontFamily: theme.fontFamily.bold, fontSize: 12, color: theme.colors.primary },
+  playerName: { flexShrink: 1, fontFamily: theme.fontFamily.medium, fontSize: 16, color: theme.colors.primary },
+  goesFirst: { fontFamily: theme.fontFamily.regular, fontSize: 12, color: alpha(theme.colors.primary, 0.6) },
   iconBtn: { padding: 6 },
   dim: { opacity: 0.3 },
-  editionChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 6, borderWidth: 1, borderColor: '#d4c4a8', backgroundColor: theme.colors.white },
-  editionChipActive: { backgroundColor: navy, borderColor: navy },
-  editionText: { fontFamily: theme.fontFamily.regular, fontSize: 14, color: navy },
-  startBtn: { backgroundColor: navy, borderRadius: 6, paddingVertical: 14, alignItems: 'center' },
-  startText: { fontFamily: theme.fontFamily.bold, fontSize: 16, color: theme.colors.cream2 },
-});
+  editionChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 6, borderWidth: 1, borderColor: theme.colors.border, backgroundColor: theme.colors.white },
+  editionChipActive: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
+  editionText: { fontFamily: theme.fontFamily.regular, fontSize: 14, color: theme.colors.primary },
+  startBtn: { backgroundColor: theme.colors.primary, borderRadius: 6, paddingVertical: 14, alignItems: 'center' },
+  startText: { fontFamily: theme.fontFamily.bold, fontSize: 16, color: theme.colors.onPrimary },
+}));

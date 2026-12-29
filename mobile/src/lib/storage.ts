@@ -9,6 +9,7 @@ const LICENSE_KEY = 'skrabble_pro_license';
 const EMAIL_KEY = 'skrabble_pro_email';
 const SOURCE_KEY = 'skrabble_pro_source';
 const ORIGIN_KEY = 'skrabble_pro_origin';
+const PRO_SETTINGS_KEY = 'skrabble-pro-settings';
 
 export type LicenseSource = 'stripe' | 'app_store' | 'play_store';
 
@@ -65,6 +66,33 @@ export async function saveLanguage(l: Language): Promise<void> {
     await AsyncStorage.setItem(LANGUAGE_KEY, l);
   } catch (error) {
     console.warn('Failed to save language:', error);
+  }
+}
+
+/** Last known Pro settings, so they apply at launch and offline. Tied to the license key. */
+export async function loadCachedSettings(licenseKey: string): Promise<Record<string, unknown> | null> {
+  try {
+    const parsed = JSON.parse((await AsyncStorage.getItem(PRO_SETTINGS_KEY)) ?? 'null');
+    if (parsed?.licenseKey !== licenseKey || !parsed.settings || typeof parsed.settings !== 'object') return null;
+    return parsed.settings;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveCachedSettings(licenseKey: string, settings: object): Promise<void> {
+  try {
+    await AsyncStorage.setItem(PRO_SETTINGS_KEY, JSON.stringify({ licenseKey, settings }));
+  } catch (error) {
+    console.warn('Failed to cache settings:', error);
+  }
+}
+
+export async function clearCachedSettings(): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(PRO_SETTINGS_KEY);
+  } catch (error) {
+    console.warn('Failed to clear cached settings:', error);
   }
 }
 

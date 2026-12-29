@@ -5,7 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GameProvider, useGame } from '@/context/GameContext';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { ProProvider, usePro } from '@/context/ProContext';
-import { InfoModal } from '@/components/InfoModal';
+import { AboutPage } from '@/components/AboutPage';
 import { PlayerSetup } from '@/components/PlayerSetup';
 import * as storage from '@/lib/storage';
 
@@ -101,7 +101,7 @@ it('Pro: saved player chip adds the player; new names are saved to settings', as
 });
 
 it('Info FAQ shows the app answer and no price text', async () => {
-  await setup(<InfoModal isOpen onClose={() => {}} />);
+  await setup(<AboutPage onBack={() => {}} />);
   await fireEvent.press(screen.getByText('FAQ'));
   expect(screen.getByText(/Your Pro key also works on skrabblekeeper.com/)).toBeTruthy();
   expect(screen.queryByText(/\$/)).toBeNull();

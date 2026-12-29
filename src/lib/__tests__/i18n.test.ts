@@ -13,6 +13,10 @@ describe('app i18n section', () => {
         'purchaseFailed', 'purchasePending', 'purchaseReceivedSyncFailed', 'purchasedAppStore',
         'purchasedPlayStore', 'restorePurchases', 'restoring', 'support',
         'unlockPro',
+        'aboutApp', 'colourThemes', 'gameSettings', 'gameSettingsDesc', 'language', 'menu', 'nextTurn',
+        'summaryOffer', 'summaryHint', 'summaryEmail', 'summarySend', 'summarySending', 'summarySent', 'summaryInvalid', 'summaryFailed', 'summarySubject', 'summaryScores', 'summaryBoard', 'summaryWords', 'summaryWhy',
+        'rematch', 'editWord', 'wordScore', 'deleteConfirm', 'deleteBlocked', 'editShared', 'editEdge', 'editDisconnected', 'shareImage', 'shareStory', 'shareGrid', 'share', 'shareSaving', 'shareFailed', 'shareWins', 'shareTie',
+        'theme', 'themeBerry', 'themeClassic', 'themeDesc', 'themeForest', 'themeSlate',
       ].sort(),
     );
   });

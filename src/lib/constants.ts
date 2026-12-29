@@ -33,12 +33,12 @@ export const BOARD_SIZE = 15;
 
 // Multiplier display colors - Beige and Navy palette
 export const MULTIPLIER_COLORS: Record<string, { bg: string; text: string; label: string }> = {
-  'TW': { bg: 'bg-[#1e3a5f]', text: 'text-[#f5f0e8]', label: 'TW' },
-  'DW': { bg: 'bg-[#3d5a80]', text: 'text-[#f5f0e8]', label: 'DW' },
-  'TL': { bg: 'bg-[#8b7355]', text: 'text-[#f5f0e8]', label: 'TL' },
-  'DL': { bg: 'bg-[#a69076]', text: 'text-[#f5f0e8]', label: 'DL' },
-  'STAR': { bg: 'bg-[#3d5a80]', text: 'text-[#f5f0e8]', label: '★' },
-  'default': { bg: 'bg-[#404f71]', text: 'text-[#d4c4a8]', label: '' },
+  'TW': { bg: 'bg-primary', text: 'text-on-primary', label: 'TW' },
+  'DW': { bg: 'bg-primary-mid', text: 'text-on-primary', label: 'DW' },
+  'TL': { bg: 'bg-tl', text: 'text-on-primary', label: 'TL' },
+  'DL': { bg: 'bg-dl', text: 'text-on-primary', label: 'DL' },
+  'STAR': { bg: 'bg-primary-mid', text: 'text-on-primary', label: '★' },
+  'default': { bg: 'bg-square', text: 'text-line', label: '' },
 };
 
 // All available letters for the picker

@@ -14,6 +14,7 @@ export interface ProSettings {
   timerEnabled: boolean;
   timerMinutes: number; // Default turn timer in minutes
   savedPlayers: string[]; // List of saved player names for quick selection
+  theme?: string; // Colour theme (see lib/themes.ts); missing means Classic
   tileSet?: string; // Only on saved games: edition the game was scored with
 }
 
@@ -58,6 +59,9 @@ const defaultSettings: ProSettings = {
   savedPlayers: [], // Empty by default
 };
 
+// Kept on the device too, so the page doesn't flash Classic while the settings load
+const THEME_KEY = 'skrabble_pro_theme';
+
 export function normalizeLicenseSource(value: unknown): LicenseSource {
   return value === 'app_store' || value === 'play_store' ? value : 'stripe';
 }
@@ -85,6 +89,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
 
       if (!error && data?.settings) {
         setSettings({ ...defaultSettings, ...data.settings });
+        localStorage.setItem(THEME_KEY, data.settings.theme ?? '');
       }
     } catch (error) {
       console.error('Failed to load settings:', error);
@@ -107,6 +112,9 @@ export function ProProvider({ children }: { children: ReactNode }) {
       setLicenseEmail(storedEmail);
       setLicenseSource(normalizeLicenseSource(storedSource));
       
+      const theme = localStorage.getItem(THEME_KEY);
+      if (theme) setSettings((current) => ({ ...current, theme }));
+
       // Load settings from Supabase
       loadSettings(storedKey);
     }
@@ -128,6 +136,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem('skrabble_pro_license');
     localStorage.removeItem('skrabble_pro_email');
     localStorage.removeItem('skrabble_pro_source');
+    localStorage.removeItem(THEME_KEY);
     setIsPro(false);
     setLicenseKey(null);
     setLicenseEmail(null);
@@ -141,6 +150,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
 
     const updatedSettings = { ...settings, ...newSettings };
     setSettings(updatedSettings);
+    localStorage.setItem(THEME_KEY, updatedSettings.theme ?? '');
 
     try {
       const supabase = getSupabase();

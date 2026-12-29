@@ -9,10 +9,13 @@ import {
   syncLicense,
 } from '@/lib/purchases';
 import {
+  clearCachedSettings,
   clearLicense,
+  loadCachedSettings,
   loadLicense,
   normalizeLicenseOrigin,
   normalizeLicenseSource,
+  saveCachedSettings,
   saveLicense,
   type LicenseOrigin,
   type LicenseSource,
@@ -40,6 +43,7 @@ export interface ProSettings {
   timerEnabled: boolean;
   timerMinutes: number; // Default turn timer in minutes
   savedPlayers: string[]; // List of saved player names for quick selection
+  theme?: string; // App colour theme (see src/theme.ts); missing means Classic
   tileSet?: string; // Only on saved games: edition the game was scored with
 }
 
@@ -59,6 +63,8 @@ export interface GameHistoryEntry {
 }
 
 interface ProContextType {
+  /** True once the stored license and its cached settings have been read. */
+  isReady: boolean;
   isPro: boolean;
   licenseKey: string | null;
   licenseEmail: string | null;
@@ -93,6 +99,7 @@ export const defaultSettings: ProSettings = {
 const ProContext = createContext<ProContextType | undefined>(undefined);
 
 export function ProProvider({ children }: { children: ReactNode }) {
+  const [isReady, setIsReady] = useState(false);
   const [isPro, setIsPro] = useState(false);
   const [licenseKey, setLicenseKey] = useState<string | null>(null);
   const [licenseEmail, setLicenseEmail] = useState<string | null>(null);
@@ -102,15 +109,20 @@ export function ProProvider({ children }: { children: ReactNode }) {
   const [gameHistory, setGameHistory] = useState<GameHistoryEntry[]>([]);
   const [isLoadingHistory, setIsLoadingHistory] = useState(false);
 
+  // Counts local changes, so a slow load can't undo one made while it was in flight
+  const settingsEdits = useRef(0);
+
   const loadSettings = useCallback(async (key: string) => {
+    const edits = settingsEdits.current;
     try {
       const supabase = getSupabase();
       if (!supabase) return;
       const { data, error } = await withTimeout(
         supabase.from('user_settings').select('settings').eq('license_key', key).single(),
       );
-      if (!error && data?.settings) {
+      if (!error && data?.settings && edits === settingsEdits.current) {
         setSettings({ ...defaultSettings, ...data.settings });
+        void saveCachedSettings(key, data.settings);
       }
     } catch (error) {
       console.warn('Failed to load settings:', error);
@@ -179,7 +191,9 @@ export function ProProvider({ children }: { children: ReactNode }) {
     });
     (async () => {
       const stored = await loadLicense();
+      const cached = stored ? await loadCachedSettings(stored.key) : null;
       if (cancelled) return;
+      setIsReady(true);
       storedLoadedRef.current = true;
       if (stored) {
         hasLicenseRef.current = true;
@@ -188,6 +202,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
         setLicenseEmail(stored.email);
         setLicenseSource(stored.source);
         setLicenseOrigin(normalizeLicenseOrigin(stored.origin));
+        if (cached) setSettings({ ...defaultSettings, ...cached });
         void loadSettings(stored.key);
         return;
       }
@@ -204,7 +219,9 @@ export function ProProvider({ children }: { children: ReactNode }) {
 
   const deactivatePro = () => {
     hasLicenseRef.current = false;
+    settingsEdits.current++;
     void clearLicense();
+    void clearCachedSettings();
     setIsPro(false);
     setLicenseKey(null);
     setLicenseEmail(null);
@@ -217,7 +234,9 @@ export function ProProvider({ children }: { children: ReactNode }) {
   const updateSettings = async (newSettings: Partial<ProSettings>) => {
     if (!licenseKey) return;
     const updated = { ...settings, ...newSettings };
+    settingsEdits.current++;
     setSettings(updated);
+    void saveCachedSettings(licenseKey, updated);
     try {
       const supabase = getSupabase();
       if (!supabase) return;
@@ -301,6 +320,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
   return (
     <ProContext.Provider
       value={{
+        isReady,
         isPro,
         licenseKey,
         licenseEmail,

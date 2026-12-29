@@ -5,7 +5,7 @@ import { TILE_SETS } from '@shared/tileSets';
 import { BOARD_SIZE } from '@shared/constants';
 import { getTranslations } from '@shared/i18n';
 import { SUPPORT_EMAIL } from '@shared/site';
-import { theme } from '@/theme';
+import { themes } from '@/theme';
 
 describe('shared code via @shared/*', () => {
   it('scores CAT on the centre star as 10 with English values', () => {
@@ -27,8 +27,8 @@ describe('shared code via @shared/*', () => {
   });
 
   it('exposes the theme palette from @/theme', () => {
-    expect(theme.colors.navy).toBe('#1e3a5f');
-    expect(theme.colors.cream).toBe('#faf8f5');
-    expect(theme.multiplier.TW.bg).toBe('#1e3a5f');
+    expect(themes.classic.colors.primary).toBe('#1e3a5f');
+    expect(themes.classic.colors.background).toBe('#faf8f5');
+    expect(themes.classic.multiplier.TW.bg).toBe('#1e3a5f');
   });
 });

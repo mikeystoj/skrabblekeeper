@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { theme } from '@/theme';
+import { makeStyles } from '@/context/ThemeContext';
 
 // "Choose letter for blank tile" overlay shown over the Place a Word sheet.
 // The chosen letter is stored lowercase by the caller (lowercase = blank, worth 0).
@@ -12,6 +12,7 @@ interface BlankPickerProps {
 }
 
 export function BlankPicker({ baseLetters, extraLetters, buttonSize, onSelect, onClose }: BlankPickerProps) {
+  const styles = useStyles();
   const btn = { width: buttonSize, height: buttonSize };
   return (
     <View style={styles.backdrop}>
@@ -52,18 +53,18 @@ export function BlankPicker({ baseLetters, extraLetters, buttonSize, onSelect, o
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((theme) => ({
   backdrop: {
     ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.6)',
     justifyContent: 'center',
     padding: 16,
   },
-  card: { backgroundColor: theme.colors.cream, borderRadius: 10, padding: 16 },
+  card: { backgroundColor: theme.colors.background, borderRadius: 10, padding: 16 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  title: { fontFamily: theme.fontFamily.bold, fontSize: 15, color: theme.colors.navy, flexShrink: 1 },
-  close: { fontSize: 22, lineHeight: 24, color: theme.colors.navy },
-  help: { fontFamily: theme.fontFamily.regular, fontSize: 12, color: theme.colors.navy, opacity: 0.6, marginBottom: 12 },
+  title: { fontFamily: theme.fontFamily.bold, fontSize: 15, color: theme.colors.primary, flexShrink: 1 },
+  close: { fontSize: 22, lineHeight: 24, color: theme.colors.primary },
+  help: { fontFamily: theme.fontFamily.regular, fontSize: 12, color: theme.colors.primary, opacity: 0.6, marginBottom: 12 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   letterBtn: {
     alignItems: 'center',
@@ -74,6 +75,6 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   letterText: { fontFamily: theme.fontFamily.bold, fontSize: 14, color: '#44403c' }, // stone-700
-  extraBtn: { backgroundColor: theme.colors.navy, borderColor: theme.colors.navy },
-  extraText: { color: theme.colors.cream2 },
-});
+  extraBtn: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
+  extraText: { color: theme.colors.onPrimary },
+}));

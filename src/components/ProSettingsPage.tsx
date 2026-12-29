@@ -1,0 +1,317 @@
+'use client';
+
+import { useState } from 'react';
+import { usePro } from '@/context/ProContext';
+import { useLanguage } from '@/context/LanguageContext';
+import { FlagIcon } from './FlagIcon';
+import { SlidePage } from './SlidePage';
+import { LANGUAGE_CONFIGS } from '@/lib/proLetters';
+import {
+  XMarkIcon,
+  PlusIcon,
+  MinusIcon,
+} from '@heroicons/react/24/outline';
+
+export function ProSettingsPage({ onBack }: { onBack: () => void }) {
+  const { settings, updateSettings } = usePro();
+  const { t } = useLanguage();
+  const [isSaving, setIsSaving] = useState(false);
+  const [localSettings, setLocalSettings] = useState(settings);
+  const [newPlayerName, setNewPlayerName] = useState('');
+
+  const handleAddPlayer = () => {
+    const trimmedName = newPlayerName.trim();
+    if (trimmedName && !localSettings.savedPlayers?.includes(trimmedName)) {
+      setLocalSettings({
+        ...localSettings,
+        savedPlayers: [...(localSettings.savedPlayers || []), trimmedName],
+      });
+      setNewPlayerName('');
+    }
+  };
+
+  const handleRemovePlayer = (name: string) => {
+    setLocalSettings({
+      ...localSettings,
+      savedPlayers: (localSettings.savedPlayers || []).filter(p => p !== name),
+    });
+  };
+
+  const handleSave = async () => {
+    setIsSaving(true);
+    
+    // Merge custom letters from selected languages
+    const customLetters: Record<string, { value: number; count: number }> = {};
+    localSettings.languages.forEach(lang => {
+      const config = LANGUAGE_CONFIGS[lang];
+      if (config?.customLetters) {
+        Object.assign(customLetters, config.customLetters);
+      }
+    });
+
+    await updateSettings({
+      ...localSettings,
+      customLetters,
+    });
+    
+    setIsSaving(false);
+    onBack();
+  };
+
+  const toggleLanguage = (lang: string) => {
+    const current = localSettings.languages;
+    if (current.includes(lang)) {
+      // Don't allow removing the last language
+      if (current.length > 1) {
+        setLocalSettings({
+          ...localSettings,
+          languages: current.filter(l => l !== lang),
+          dictionary: current.filter(l => l !== lang)[0], // Set primary to first remaining
+        });
+      }
+    } else {
+      setLocalSettings({
+        ...localSettings,
+        languages: [...current, lang],
+      });
+    }
+  };
+
+  const setPrimaryLanguage = (lang: string) => {
+    setLocalSettings({
+      ...localSettings,
+      dictionary: lang,
+    });
+  };
+
+  return (
+    <SlidePage
+      title={t.proSettings.title}
+      onBack={onBack}
+      footer={
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={isSaving}
+          className="w-full py-2.5 px-4 bg-primary hover:bg-primary-hover text-on-primary font-bold rounded-lg transition-colors disabled:opacity-50"
+        >
+          {isSaving ? t.common.loading : t.common.save}
+        </button>
+      }
+    >
+      <div className="p-5 space-y-6">
+        {/* Turn Timer Toggle */}
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <h3 className="font-medium text-primary">{t.proSettings.turnTimer}</h3>
+              <p className="text-sm text-primary/60">
+                {t.proSettings.turnTimerDesc}
+              </p>
+            </div>
+            <button
+              onClick={() => setLocalSettings({ ...localSettings, timerEnabled: !localSettings.timerEnabled })}
+              className={`w-12 h-7 rounded-full transition-colors relative flex-shrink-0 ${
+                localSettings.timerEnabled ? 'bg-primary' : 'bg-line'
+              }`}
+            >
+              <span 
+                className={`absolute top-1 left-1 w-5 h-5 bg-white rounded-full transition-transform shadow-sm ${
+                  localSettings.timerEnabled ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+          
+          {localSettings.timerEnabled && (
+            <div className="flex items-center gap-3 bg-on-primary rounded-lg p-3">
+              <span className="text-sm text-primary">{t.proSettings.minutes}:</span>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setLocalSettings({ 
+                    ...localSettings, 
+                    timerMinutes: Math.max(1, (localSettings.timerMinutes || 2) - 1) 
+                  })}
+                  className="w-8 h-8 rounded-lg bg-surface hover:bg-line 
+                    text-primary font-bold transition-colors flex items-center justify-center"
+                >
+                  <MinusIcon className="w-4 h-4" />
+                </button>
+                <span className="w-8 text-center font-bold text-primary">
+                  {localSettings.timerMinutes || 2}
+                </span>
+                <button
+                  onClick={() => setLocalSettings({ 
+                    ...localSettings, 
+                    timerMinutes: Math.min(10, (localSettings.timerMinutes || 2) + 1) 
+                  })}
+                  className="w-8 h-8 rounded-lg bg-surface hover:bg-line 
+                    text-primary font-bold transition-colors flex items-center justify-center"
+                >
+                  <PlusIcon className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Word Checker Toggle */}
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <h3 className="font-medium text-primary">{t.proSettings.wordChecker}</h3>
+              <p className="text-sm text-primary/60">
+                {t.proSettings.wordCheckerDesc}
+              </p>
+            </div>
+            <button
+              onClick={() => setLocalSettings({ ...localSettings, wordChecker: !localSettings.wordChecker })}
+              className={`w-12 h-7 rounded-full transition-colors relative flex-shrink-0 ${
+                localSettings.wordChecker ? 'bg-primary' : 'bg-line'
+              }`}
+            >
+              <span 
+                className={`absolute top-1 left-1 w-5 h-5 bg-white rounded-full transition-transform shadow-sm ${
+                  localSettings.wordChecker ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
+          </div>
+          
+          {localSettings.wordChecker && (
+            <div className="bg-on-primary rounded-lg p-3">
+              <p className="text-xs text-primary/70">
+                When enabled, a &quot;Check&quot; button appears in the letter picker to validate words before placing them.
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Language Selection */}
+        <div>
+          <h3 className="font-medium text-primary mb-2">{t.proSettings.languages}</h3>
+          <p className="text-sm text-primary/60 mb-3">
+            {t.proSettings.languagesDesc}
+          </p>
+          
+          <div className="space-y-2">
+            {Object.entries(LANGUAGE_CONFIGS).map(([code, config]) => (
+              <div 
+                key={code}
+                className={`flex items-center justify-between p-3 rounded-lg border-2 transition-colors ${
+                  localSettings.languages.includes(code)
+                    ? 'border-primary bg-primary/5'
+                    : 'border-surface hover:border-line'
+                }`}
+              >
+                <button
+                  onClick={() => toggleLanguage(code)}
+                  className="flex items-center gap-3 flex-1 text-left"
+                >
+                  <FlagIcon code={code} className="w-6 h-4" />
+                  <div>
+                    <span className="font-medium text-primary">{config.name}</span>
+                    {config.customLetters && (
+                      <p className="text-xs text-primary/50">
+                        +{Object.keys(config.customLetters).join(', ')}
+                      </p>
+                    )}
+                  </div>
+                </button>
+                
+                {localSettings.languages.includes(code) && (
+                  <button
+                    onClick={() => setPrimaryLanguage(code)}
+                    className={`text-xs px-2 py-1 rounded ${
+                      localSettings.dictionary === code
+                        ? 'bg-primary text-on-primary'
+                        : 'bg-surface text-primary hover:bg-line'
+                    }`}
+                  >
+                    {localSettings.dictionary === code ? 'Primary' : 'Set Primary'}
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Custom Letters Preview */}
+        {localSettings.languages.some(l => LANGUAGE_CONFIGS[l]?.customLetters) && (
+          <div>
+            <h3 className="font-medium text-primary mb-2">Active Custom Letters</h3>
+            <div className="flex flex-wrap gap-2">
+              {localSettings.languages.map(lang => {
+                const config = LANGUAGE_CONFIGS[lang];
+                if (!config?.customLetters) return null;
+                return Object.entries(config.customLetters).map(([letter, data]) => (
+                  <div 
+                    key={`${lang}-${letter}`}
+                    className="flex items-center gap-1 px-2 py-1 bg-surface rounded text-sm"
+                  >
+                    <span className="font-bold text-primary">{letter}</span>
+                    <span className="text-primary/50 text-xs">({data.value}pts)</span>
+                  </div>
+                ));
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Saved Players */}
+        <div>
+          <h3 className="font-medium text-primary mb-2">{t.proSettings.savedPlayers}</h3>
+          <p className="text-sm text-primary/60 mb-3">
+            {t.proSettings.savedPlayersDesc}
+          </p>
+          
+          {/* Add new player */}
+          <div className="flex gap-2 mb-3">
+            <input
+              type="text"
+              value={newPlayerName}
+              onChange={(e) => setNewPlayerName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleAddPlayer()}
+              placeholder={t.proSettings.addPlayerName}
+              className="flex-1 px-3 py-2 rounded-lg border-2 border-surface 
+                focus:border-primary focus:outline-none bg-white
+                text-primary placeholder-primary/40 text-sm"
+              maxLength={20}
+            />
+            <button
+              onClick={handleAddPlayer}
+              disabled={!newPlayerName.trim()}
+              className="px-4 py-2 bg-primary hover:bg-primary-hover 
+                text-on-primary font-medium rounded-lg transition-colors text-sm
+                disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {t.common.add}
+            </button>
+          </div>
+
+          {/* Saved players list */}
+          {(localSettings.savedPlayers?.length || 0) > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {localSettings.savedPlayers?.map((name) => (
+                <div 
+                  key={name}
+                  className="flex items-center gap-2 px-3 py-1.5 bg-surface rounded-lg"
+                >
+                  <span className="text-sm text-primary">{name}</span>
+                  <button
+                    onClick={() => handleRemovePlayer(name)}
+                    className="text-primary/40 hover:text-red-500 transition-colors"
+                  >
+                    <XMarkIcon className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-primary/40 italic">{t.proSettings.noSavedPlayers}</p>
+          )}
+        </div>
+      </div>
+    </SlidePage>
+  );
+}

@@ -1,60 +1,42 @@
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useState } from 'react';
-import { AppHeader } from '@/components/AppHeader';
-import { GameHistoryModal } from '@/components/GameHistoryModal';
+import { ActivityIndicator, View } from 'react-native';
+import { MenuDrawer, type DrawerPage } from '@/components/MenuDrawer';
 import { PlayerSetup } from '@/components/PlayerSetup';
-import { ProModal } from '@/components/ProModal';
-import { ProSettingsModal } from '@/components/ProSettingsModal';
+import { TopBar } from '@/components/TopBar';
 import { useGame } from '@/context/GameContext';
+import { makeStyles, useTheme } from '@/context/ThemeContext';
 import { GameScreen } from '@/screens/GameScreen';
-import { theme } from '@/theme';
 
 export default function Index() {
+  const theme = useTheme();
+  const styles = useStyles();
   const { state, isLoaded } = useGame();
-  const [showPro, setShowPro] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
-  const [showHistory, setShowHistory] = useState(false);
+  const [openPage, setOpenPage] = useState<DrawerPage | null>(null);
 
   if (!isLoaded) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={theme.colors.navy} />
+        <ActivityIndicator color={theme.colors.primary} />
       </View>
-    );
-  }
-
-  const openPro = () => setShowPro(true);
-  const openSettings = () => setShowSettings(true);
-  const openHistory = () => setShowHistory(true);
-
-  // ProModal doubles as "Manage License" once Pro is active.
-  const modals = (
-    <>
-      <ProModal isOpen={showPro} onClose={() => setShowPro(false)} />
-      <ProSettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} />
-      <GameHistoryModal isOpen={showHistory} onClose={() => setShowHistory(false)} />
-    </>
-  );
-
-  if (state.gameStarted) {
-    return (
-      <>
-        <GameScreen onOpenPro={openPro} onOpenSettings={openSettings} onOpenHistory={openHistory} />
-        {modals}
-      </>
     );
   }
 
   return (
     <View style={styles.container}>
-      <AppHeader onOpenPro={openPro} onOpenSettings={openSettings} onOpenHistory={openHistory} />
-      <PlayerSetup onOpenPro={openPro} />
-      {modals}
+      {state.gameStarted ? (
+        <GameScreen onOpen={setOpenPage} />
+      ) : (
+        <>
+          <TopBar onOpenMenu={() => setOpenPage('menu')} />
+          <PlayerSetup onOpenPro={() => setOpenPage('pro')} />
+        </>
+      )}
+      <MenuDrawer openPage={openPage} onClose={() => setOpenPage(null)} />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: theme.colors.cream },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.cream },
-});
+const useStyles = makeStyles((theme) => ({
+  container: { flex: 1, backgroundColor: theme.colors.background },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.background },
+}));

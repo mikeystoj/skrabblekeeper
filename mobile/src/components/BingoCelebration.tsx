@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { BINGO_BONUS } from '@shared/constants';
-import { theme } from '@/theme';
+import { makeStyles, useTheme } from '@/context/ThemeContext';
+import { alpha, type Theme } from '@/theme';
 
 // Bingo (all 7 tiles) celebration: falling confetti and "+50", closes after 4 seconds or on tap.
 // Port of BingoConfetti in src/components/Board.tsx, with plain Animated views.
 
-const COLORS = ['#1e3a5f', '#c4a882', '#f5f0e8', '#3d5a80', '#e8dfd2', '#ffd700', '#ff6b6b', '#4ecdc4'];
+const confettiColors = (theme: Theme) => [theme.colors.primary, theme.colors.accent, theme.colors.onPrimary, theme.colors.primaryMid, theme.colors.surface, '#ffd700', '#ff6b6b', '#4ecdc4'];
 const PIECES = 60;
 
 interface Piece {
@@ -29,7 +30,9 @@ export interface BingoStrings {
 }
 
 export function BingoCelebration({ onComplete, t }: { onComplete: () => void; t: BingoStrings }) {
+  const styles = useStyles();
   const { width, height } = useWindowDimensions();
+  const colors = confettiColors(useTheme());
 
   useEffect(() => {
     const timer = setTimeout(onComplete, 4000);
@@ -43,7 +46,7 @@ export function BingoCelebration({ onComplete, t }: { onComplete: () => void; t:
       left: Math.random(),
       delay: Math.random() * 500,
       duration: 2000 + Math.random() * 2000,
-      color: COLORS[Math.floor(Math.random() * COLORS.length)],
+      color: colors[Math.floor(Math.random() * colors.length)],
       size: 6 + Math.random() * 8,
       rotation: Math.random() * 360,
       round: Math.random() > 0.5,
@@ -122,10 +125,10 @@ export function BingoCelebration({ onComplete, t }: { onComplete: () => void; t:
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((theme) => ({
   overlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   card: {
-    backgroundColor: theme.colors.navy,
+    backgroundColor: theme.colors.primary,
     paddingHorizontal: 32,
     paddingVertical: 24,
     borderRadius: 16,
@@ -137,9 +140,9 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   emoji: { fontSize: 36, marginBottom: 8 },
-  title: { fontFamily: theme.fontFamily.bold, fontSize: 24, color: theme.colors.cream2, marginBottom: 4 },
-  subtitle: { fontFamily: theme.fontFamily.medium, fontSize: 15, color: theme.colors.tan },
-  bonus: { fontFamily: theme.fontFamily.regular, fontSize: 13, color: 'rgba(245,240,232,0.7)', marginTop: 8 },
-  button: { marginTop: 16, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: theme.colors.tan, borderRadius: 8 },
-  buttonText: { fontFamily: theme.fontFamily.bold, fontSize: 14, color: theme.colors.navy },
-});
+  title: { fontFamily: theme.fontFamily.bold, fontSize: 24, color: theme.colors.onPrimary, marginBottom: 4 },
+  subtitle: { fontFamily: theme.fontFamily.medium, fontSize: 15, color: theme.colors.accent },
+  bonus: { fontFamily: theme.fontFamily.regular, fontSize: 13, color: alpha(theme.colors.onPrimary, 0.7), marginTop: 8 },
+  button: { marginTop: 16, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: theme.colors.accent, borderRadius: 8 },
+  buttonText: { fontFamily: theme.fontFamily.bold, fontSize: 14, color: theme.colors.primary },
+}));

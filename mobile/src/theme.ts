@@ -1,38 +1,12 @@
-// App palette and type, matching the web (light theme only).
-// Multiplier/tile colours are the hex values behind the Tailwind classes in
-// src/components/BoardSquare.tsx and MULTIPLIER_COLORS in src/lib/constants.ts.
-// Tailwind `stone-*` classes are given as their sRGB hex equivalents.
+import { palettes, type ThemeId } from '@shared/themes';
 
-const colors = {
-  navy: '#1e3a5f',
-  cream: '#faf8f5',
-  cream2: '#f5f0e8',
-  tan: '#c4a882',
-  white: '#ffffff',
-} as const;
+export { isThemeId, THEME_IDS, type ThemeId } from '@shared/themes';
 
-// Board squares by multiplier (MULTIPLIER_COLORS).
-const multiplier = {
-  TW: { bg: '#1e3a5f', text: '#f5f0e8', label: 'TW' },
-  DW: { bg: '#3d5a80', text: '#f5f0e8', label: 'DW' },
-  TL: { bg: '#8b7355', text: '#f5f0e8', label: 'TL' },
-  DL: { bg: '#a69076', text: '#f5f0e8', label: 'DL' },
-  STAR: { bg: '#3d5a80', text: '#f5f0e8', label: '★' },
-  default: { bg: '#404f71', text: '#d4c4a8', label: '' },
-} as const;
-
-// Tile states (BoardSquare.tsx getBackgroundClass / getBorderClass).
-const tile = {
-  placed: { bg: '#f5f0e8', text: '#1e3a5f' }, // bg-[#f5f0e8] text-[#1e3a5f]
-  pending: { bg: '#faf8f5', text: '#1e3a5f', ring: '#1e3a5f' }, // ring-2 ring-[#1e3a5f]
-  preview: { bg: '#e8dfd2', text: '#1e3a5f', ring: '#1e3a5f' }, // ring-1
-  previewEmpty: { bg: 'rgba(212, 196, 168, 0.5)', ring: 'rgba(30, 58, 95, 0.5)' }, // bg-[#d4c4a8]/50 ring-[#1e3a5f]/50
-  blank: { bg: '#f5f5f4', text: '#57534e' }, // bg-stone-100 text-stone-600
-  blankPending: { bg: '#e7e5e4', text: '#44403c' }, // bg-stone-200 text-stone-700
-  blankPreview: { bg: '#e7e5e4', text: '#57534e' }, // bg-stone-200 text-stone-600
-  blankBorder: '#78716c', // border-2 border-dashed border-stone-500
-  border: 'rgba(30, 58, 95, 0.2)', // border-[#1e3a5f]/20
-} as const;
+/** Colour with opacity, from a #rrggbb value. */
+export function alpha(hex: string, opacity: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${opacity})`;
+}
 
 // DM Sans via @expo-google-fonts/dm-sans (loaded with expo-font in the root layout).
 const fontFamily = {
@@ -42,5 +16,52 @@ const fontFamily = {
   bold: 'DMSans_700Bold',
 } as const;
 
-export const theme = { colors, multiplier, tile, fontFamily } as const;
-export type Theme = typeof theme;
+function createTheme(id: ThemeId) {
+  const c = palettes[id];
+  return {
+    id,
+    colors: {
+      primary: c.primary,
+      primaryMid: c.primaryMid,
+      background: c.background,
+      onPrimary: c.onPrimary,
+      accent: c.accent,
+      surface: c.surface,
+      border: c.border,
+      white: '#ffffff',
+    },
+    // Board squares by multiplier
+    multiplier: {
+      TW: { bg: c.primary, text: c.onPrimary, label: 'TW' },
+      DW: { bg: c.primaryMid, text: c.onPrimary, label: 'DW' },
+      TL: { bg: c.tripleLetter, text: c.onPrimary, label: 'TL' },
+      DL: { bg: c.doubleLetter, text: c.onPrimary, label: 'DL' },
+      STAR: { bg: c.primaryMid, text: c.onPrimary, label: '★' },
+      default: { bg: c.square, text: c.border, label: '' },
+    },
+    // Tile states. Blank tiles stay neutral grey in every theme.
+    tile: {
+      placed: { bg: c.onPrimary, text: c.primary },
+      pending: { bg: c.background, text: c.primary, ring: c.primary },
+      preview: { bg: c.surface, text: c.primary, ring: c.primary },
+      previewEmpty: { bg: alpha(c.border, 0.5), ring: alpha(c.primary, 0.5) },
+      blank: { bg: '#f5f5f4', text: '#57534e' },
+      blankPending: { bg: '#e7e5e4', text: '#44403c' },
+      blankPreview: { bg: '#e7e5e4', text: '#57534e' },
+      blankBorder: '#78716c',
+      border: alpha(c.primary, 0.2),
+    },
+    fontFamily,
+  };
+}
+
+export type Theme = ReturnType<typeof createTheme>;
+
+export const themes: Record<ThemeId, Theme> = {
+  classic: createTheme('classic'),
+  forest: createTheme('forest'),
+  berry: createTheme('berry'),
+  slate: createTheme('slate'),
+};
+
+export const defaultTheme = themes.classic;

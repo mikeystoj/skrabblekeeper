@@ -14,12 +14,12 @@ export function Footer() {
   return (
     <footer className="py-6 px-4 mt-8">
       <div className="max-w-4xl mx-auto text-center">
-        <p className="text-[#1e3a5f]/40 text-xs italic mb-2">
+        <p className="text-primary/40 text-xs italic mb-2">
           {randomPhrase}
         </p>
-        <p className="text-[#1e3a5f]/40 text-xs">
+        <p className="text-primary/40 text-xs">
           {t.footer.madeBy}{' '}
-          <span className="font-bold text-[#1e3a5f]/60 hover:text-[#1e3a5f] transition-colors cursor-pointer">
+          <span className="font-bold text-primary/60 hover:text-primary transition-colors cursor-pointer">
             Mayke
           </span>
           {' '}• © {new Date().getFullYear()} Skrabble Keeper •{' '}
@@ -27,17 +27,17 @@ export function Footer() {
             href="https://x.com/skrabblekeeper" 
             target="_blank" 
             rel="noopener noreferrer"
-            className="font-medium text-[#1e3a5f]/60 hover:text-[#1e3a5f] transition-colors"
+            className="font-medium text-primary/60 hover:text-primary transition-colors"
           >
             @skrabblekeeper
           </a>
         </p>
-        <p className="text-[#1e3a5f]/40 text-xs mt-2">
-          <Link href="/privacy" className="font-medium text-[#1e3a5f]/60 hover:text-[#1e3a5f] transition-colors">
+        <p className="text-primary/40 text-xs mt-2">
+          <Link href="/privacy" className="font-medium text-primary/60 hover:text-primary transition-colors">
             Privacy
           </Link>
           {' '}•{' '}
-          <Link href="/support" className="font-medium text-[#1e3a5f]/60 hover:text-[#1e3a5f] transition-colors">
+          <Link href="/support" className="font-medium text-primary/60 hover:text-primary transition-colors">
             Support
           </Link>
         </p>

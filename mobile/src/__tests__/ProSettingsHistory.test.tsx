@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { getTranslations } from '@shared/i18n';
-import { GameHistoryModal } from '@/components/GameHistoryModal';
-import { ProSettingsModal } from '@/components/ProSettingsModal';
+import { GameHistoryPage } from '@/components/GameHistoryPage';
+import { ProSettingsPage } from '@/components/ProSettingsPage';
 import * as storage from '@/lib/storage';
 import { ctx, Wrapper } from '@/testUtils';
 
@@ -59,7 +59,7 @@ it('ProSettings saves timer, languages and custom letters on Save', async () => 
   const onClose = jest.fn();
   await render(
     <Wrapper>
-      <ProSettingsModal isOpen onClose={onClose} />
+      <ProSettingsPage onClose={onClose} />
     </Wrapper>,
   );
   await waitFor(() => expect(ctx.pro.isPro).toBe(true));
@@ -80,7 +80,7 @@ it('ProSettings saves timer, languages and custom letters on Save', async () => 
 it('GameHistory shows stats, a card with the winner, top words and the mini board', async () => {
   await render(
     <Wrapper>
-      <GameHistoryModal isOpen onClose={jest.fn()} />
+      <GameHistoryPage onClose={jest.fn()} />
     </Wrapper>,
   );
   expect(await screen.findByText('Top words by Ann:')).toBeTruthy();

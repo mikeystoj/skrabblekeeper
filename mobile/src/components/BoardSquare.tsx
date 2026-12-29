@@ -1,9 +1,9 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { Pressable, Text, View, type ViewStyle } from 'react-native';
 import { BOARD_LAYOUT } from '@shared/constants';
 import { isBlankTile } from '@shared/scoring';
 import type { PlacedTile } from '@shared/types';
-import { theme } from '@/theme';
+import { makeStyles, useTheme } from '@/context/ThemeContext';
 
 // Port of src/components/BoardSquare.tsx. The letter value function is passed in
 // (instead of calling useLetterValues in each of the 225 squares).
@@ -18,6 +18,7 @@ interface BoardSquareProps {
   isSelectable: boolean;
   getValue: (letter: string) => number;
   onPress: (row: number, col: number) => void;
+  testIDPrefix?: string;
 }
 
 function BoardSquareInner({
@@ -31,7 +32,10 @@ function BoardSquareInner({
   isSelectable,
   getValue,
   onPress,
+  testIDPrefix = 'sq',
 }: BoardSquareProps) {
+  const theme = useTheme();
+  const styles = useStyles();
   const multiplier = BOARD_LAYOUT[row][col];
   const colors = (multiplier && theme.multiplier[multiplier]) || theme.multiplier.default;
 
@@ -74,7 +78,7 @@ function BoardSquareInner({
     }
   } else if (isPreview) {
     face = { backgroundColor: theme.tile.previewEmpty.bg, borderColor: theme.tile.previewEmpty.ring };
-    textColor = theme.colors.navy;
+    textColor = theme.colors.primary;
   } else {
     face = { backgroundColor: colors.bg };
     textColor = colors.text;
@@ -95,7 +99,7 @@ function BoardSquareInner({
 
   return (
     <Pressable
-      testID={`sq-${row}-${col}`}
+      testID={`${testIDPrefix}-${row}-${col}`}
       accessibilityRole="button"
       accessibilityLabel={shownLetter ? `${shownLetter.toUpperCase()} ${row + 1},${col + 1}` : `Square ${row + 1},${col + 1}`}
       onPress={() => onPress(row, col)}
@@ -134,7 +138,7 @@ function BoardSquareInner({
 
 export const BoardSquare = memo(BoardSquareInner);
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((theme) => ({
   cell: { padding: 1 },
   face: { flex: 1, borderRadius: 2, alignItems: 'center', justifyContent: 'center' },
   dimmed: { opacity: 0.7 },
@@ -143,4 +147,4 @@ const styles = StyleSheet.create({
   value: { position: 'absolute', bottom: 0, right: 1, fontFamily: theme.fontFamily.medium, opacity: 0.7 },
   previewValue: { opacity: 0.5 },
   label: { fontFamily: theme.fontFamily.medium, opacity: 0.6 },
-});
+}));

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { ArticleShell } from '@/components/ArticleShell';
 import { FlagIcon } from '@/components/FlagIcon';
 import { FaqList, LetterValuesTable } from '@/components/SeoContent';
-import { buildFaqJsonLd, pageMetadata } from '@/lib/seo';
+import { buildArticleJsonLd, buildFaqJsonLd, pageMetadata, pageUpdated } from '@/lib/seo';
 import { TILE_SETS, TileSetId } from '@/lib/tileSets';
 
 // Letters grouped by points for one edition, e.g. "1: A E I ... · 2: D G"
@@ -58,7 +58,17 @@ export default function LetterValuesPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(buildFaqJsonLd(PATH, FAQS)).replace(/</g, '\\u003c') }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(buildArticleJsonLd(PATH, TITLE, DESCRIPTION)).replace(/</g, '\\u003c') }}
+      />
       <h1 className="text-2xl sm:text-3xl font-bold">{TITLE}</h1>
+      <p className="text-sm">
+        Last updated:{' '}
+        <time dateTime={pageUpdated(PATH)}>
+          {new Date(pageUpdated(PATH)).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' })}
+        </time>
+      </p>
       <p>
         Every Scrabble tile has a point value printed on it. Common letters like E, A and S are worth 1 point,
         while rare letters like Q and Z are worth 10. Here are the values for the standard English set.
@@ -70,8 +80,8 @@ export default function LetterValuesPage() {
       <p>How many of each tile come in a standard 100-tile English set:</p>
       <div className="grid grid-cols-4 sm:grid-cols-7 gap-2 text-sm">
         {TILE_COUNTS.map(([letter, count]) => (
-          <div key={letter} className="rounded-lg border border-[#1e3a5f]/15 bg-white/50 px-2 py-1.5 text-center">
-            <span className="font-bold">{letter}</span> <span className="text-[#1e3a5f]/60">×{count}</span>
+          <div key={letter} className="rounded-lg border border-primary/15 bg-white/50 px-2 py-1.5 text-center">
+            <span className="font-bold">{letter}</span> <span className="text-primary/60">×{count}</span>
           </div>
         ))}
       </div>
@@ -83,11 +93,11 @@ export default function LetterValuesPage() {
       </p>
       <div className="space-y-3">
         {OTHER_EDITIONS.map((id) => (
-          <div key={id} className="rounded-xl border border-[#1e3a5f]/15 bg-white/50 px-4 py-3">
+          <div key={id} className="rounded-xl border border-primary/15 bg-white/50 px-4 py-3">
             <h3 className="font-bold flex items-center gap-2">
               <FlagIcon code={id} /> {TILE_SETS[id].name} Scrabble ({TILE_SETS[id].nativeName})
             </h3>
-            <ul className="mt-1 text-sm text-[#1e3a5f]/80 space-y-0.5">
+            <ul className="mt-1 text-sm text-primary/80 space-y-0.5">
               {valueGroups(id).map(([points, letters]) => (
                 <li key={points}>
                   <strong>{points} {points === 1 ? 'point' : 'points'}:</strong> {letters.join(', ')}
@@ -95,7 +105,7 @@ export default function LetterValuesPage() {
               ))}
             </ul>
             {id === 'es' && (
-              <p className="mt-1 text-xs text-[#1e3a5f]/60">
+              <p className="mt-1 text-xs text-primary/60">
                 The Spanish set also has CH (5), LL (8) and RR (8) double-letter tiles.
               </p>
             )}

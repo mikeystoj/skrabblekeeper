@@ -61,6 +61,15 @@ export type GameAction =
   | { type: 'CLEAR_PENDING_TILES' }
   | { type: 'SUBMIT_WORD'; word: string; score: number; breakdown?: WordScore[] }
   | { type: 'UNDO_LAST_WORD' }
+  | {
+      type: 'EDIT_WORD';
+      wordId: string;
+      word: string;
+      score: number;
+      breakdown?: WordScore[];
+      tiles: { letter: string; row: number; col: number }[];
+    }
+  | { type: 'DELETE_WORD'; wordId: string }
   | { type: 'START_GAME'; tileSet?: TileSetId }
   | { type: 'NEW_GAME' }
   | { type: 'FULL_NEW_GAME' }

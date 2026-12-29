@@ -1,7 +1,8 @@
 import { memo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { BOARD_LAYOUT } from '@shared/constants';
-import { theme } from '@/theme';
+import { makeStyles, useTheme } from '@/context/ThemeContext';
+import { alpha } from '@/theme';
 
 type Tile = { letter: string; row: number; col: number };
 
@@ -11,6 +12,8 @@ const PAD = 6;
 
 // Read-only 15×15 board for Game History, matching the main board palette.
 export const MiniBoard = memo(function MiniBoard({ boardState, width = 180 }: { boardState: Tile[] | null; width?: number }) {
+  const theme = useTheme();
+  const styles = useStyles();
   if (!boardState || boardState.length === 0) {
     return <Text style={styles.empty}>No board data available</Text>;
   }
@@ -46,10 +49,10 @@ export const MiniBoard = memo(function MiniBoard({ boardState, width = 180 }: { 
   );
 });
 
-const styles = StyleSheet.create({
-  board: { backgroundColor: theme.colors.navy, borderRadius: 6 },
+const useStyles = makeStyles((theme) => ({
+  board: { backgroundColor: theme.colors.primary, borderRadius: 6 },
   row: { flexDirection: 'row' },
   cell: { borderRadius: 1, alignItems: 'center', justifyContent: 'center' },
-  letter: { fontFamily: theme.fontFamily.bold, color: theme.colors.navy, includeFontPadding: false },
-  empty: { fontFamily: theme.fontFamily.regular, fontSize: 12, color: 'rgba(30,58,95,0.4)', textAlign: 'center', paddingVertical: 16 },
-});
+  letter: { fontFamily: theme.fontFamily.bold, color: theme.colors.primary, includeFontPadding: false },
+  empty: { fontFamily: theme.fontFamily.regular, fontSize: 12, color: alpha(theme.colors.primary, 0.4), textAlign: 'center', paddingVertical: 16 },
+}));

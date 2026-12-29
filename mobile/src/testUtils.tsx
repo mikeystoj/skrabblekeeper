@@ -3,6 +3,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GameProvider, useGame } from '@/context/GameContext';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { ProProvider, usePro } from '@/context/ProContext';
+import { ThemeProvider } from '@/context/ThemeContext';
 
 export const ctx = {} as { game: ReturnType<typeof useGame>; pro: ReturnType<typeof usePro> };
 
@@ -19,10 +20,12 @@ export function Wrapper({ children }: { children: ReactNode }) {
     >
       <LanguageProvider>
         <ProProvider>
-          <GameProvider>
-            <Probe />
-            {children}
-          </GameProvider>
+          <ThemeProvider>
+            <GameProvider>
+              <Probe />
+              {children}
+            </GameProvider>
+          </ThemeProvider>
         </ProProvider>
       </LanguageProvider>
     </SafeAreaProvider>

@@ -2,6 +2,9 @@
 // errors and timeouts and resolves with a documented failure shape: the game
 // must stay fully playable offline.
 
+import type { WordDefinition } from '@shared/definitions';
+import type { GameSummary } from '@shared/gameSummary';
+
 const TIMEOUT_MS = 8000;
 const DEFAULT_BASE = 'https://www.skrabblekeeper.com';
 
@@ -55,6 +58,19 @@ export async function checkWord(word: string): Promise<{ isValid: boolean } | nu
   }
 }
 
+/** `definition` is null when the word has no meaning to show; the whole result is null if the lookup failed. */
+export async function defineWord(word: string): Promise<{ definition: WordDefinition | null } | null> {
+  try {
+    const res = await request(`/api/define-word?word=${encodeURIComponent(word)}`);
+    if (!res.ok) return null;
+    const definition = res.data.definition as WordDefinition | null | undefined;
+    if (definition === null) return { definition: null };
+    return Array.isArray(definition?.meanings) && definition.meanings.length > 0 ? { definition } : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function statsGameStarted(): Promise<void> {
   try {
     await request('/api/stats', { method: 'PATCH' });
@@ -68,6 +84,15 @@ export async function statsGameCompleted(game: unknown): Promise<void> {
     await request('/api/stats', jsonInit('POST', game));
   } catch {
     // ignore
+  }
+}
+
+export async function sendGameSummary(email: string, game: GameSummary, language: string): Promise<boolean> {
+  try {
+    const res = await request('/api/game-summary', jsonInit('POST', { email, game, language }));
+    return res.ok && res.data.success === true;
+  } catch {
+    return false;
   }
 }
 
