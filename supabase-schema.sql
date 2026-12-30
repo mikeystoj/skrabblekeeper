@@ -99,14 +99,7 @@ INSERT INTO global_stats (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
 
 -- Enable RLS for global_stats
 ALTER TABLE global_stats ENABLE ROW LEVEL SECURITY;
-
--- Allow anyone to read global stats
-CREATE POLICY "Allow read global stats" ON global_stats
-  FOR SELECT USING (true);
-
--- Allow updates to global stats (from API)
-CREATE POLICY "Allow update global stats" ON global_stats
-  FOR UPDATE USING (true);
+-- No policies: only the server reads and writes it, with the service role key.
 
 -- =============================================
 -- Daily Stats Table (for trending/charts)
@@ -128,18 +121,7 @@ CREATE INDEX idx_daily_stats_date ON daily_stats(date DESC);
 
 -- Enable RLS for daily_stats
 ALTER TABLE daily_stats ENABLE ROW LEVEL SECURITY;
-
--- Allow anyone to read daily stats
-CREATE POLICY "Allow read daily stats" ON daily_stats
-  FOR SELECT USING (true);
-
--- Allow inserts and updates to daily stats
-CREATE POLICY "Allow insert daily stats" ON daily_stats
-  FOR INSERT WITH CHECK (true);
-
-CREATE POLICY "Allow update daily stats" ON daily_stats
-  FOR UPDATE USING (true);
-
+-- No policies: only the server reads and writes it, with the service role key.
 
 -- =============================================
 -- Weekly Stats Table (rolled up by /api/cron/weekly-stats)
@@ -165,12 +147,4 @@ CREATE TABLE IF NOT EXISTS weekly_stats (
 CREATE INDEX IF NOT EXISTS idx_weekly_stats_week_start ON weekly_stats(week_start DESC);
 
 ALTER TABLE weekly_stats ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "Allow read weekly stats" ON weekly_stats
-  FOR SELECT USING (true);
-
-CREATE POLICY "Allow insert weekly stats" ON weekly_stats
-  FOR INSERT WITH CHECK (true);
-
-CREATE POLICY "Allow update weekly stats" ON weekly_stats
-  FOR UPDATE USING (true);
+-- No policies: only the server reads and writes it, with the service role key.
