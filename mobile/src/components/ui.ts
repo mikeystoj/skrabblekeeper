@@ -2,7 +2,8 @@ import type { ComponentRef, RefObject } from 'react';
 import type { TextInput } from 'react-native';
 import { makeStyles } from '@/context/ThemeContext';
 
-// Shared modal styles
+// Shared modal styles. Give the backdrop and card Pressables `accessible={false}`: otherwise VoiceOver
+// reads the whole pop-up as one button and can't reach the ones inside.
 export const useModalStyles = makeStyles((theme) => ({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 16 },
   card: { backgroundColor: theme.colors.background, borderRadius: 12, overflow: 'hidden', maxHeight: '90%' },

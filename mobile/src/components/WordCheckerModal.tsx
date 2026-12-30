@@ -60,8 +60,8 @@ export function WordCheckerModal({ isOpen, onClose }: { isOpen: boolean; onClose
   return (
     <Modal visible={isOpen} transparent animationType="fade" onShow={() => focusInput(inputRef)} onRequestClose={close}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-      <Pressable style={modalStyles.backdrop} onPress={close}>
-        <Pressable style={modalStyles.card} onPress={() => {}}>
+      <Pressable accessible={false} style={modalStyles.backdrop} onPress={close}>
+        <Pressable accessible={false} style={modalStyles.card} onPress={() => {}}>
           <View style={modalStyles.header}>
             <Text style={modalStyles.title}>Word Checker</Text>
             <Text style={styles.sub}>Check if a word is valid</Text>
