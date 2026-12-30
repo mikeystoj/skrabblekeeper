@@ -212,6 +212,15 @@ describe('getZoomView', () => {
       expect(at(v, endRow, 'y')).toBeLessThanOrEqual(h + 0.01);
     }
   });
+
+  it('shows at least 11 columns on a phone, and fills a wide area', () => {
+    for (const w of [360, 393, 412]) {
+      for (const dir of ['horizontal', 'vertical'] as const) {
+        expect(w / (44 * getZoomView(w, 400, 7, 7, dir, 0).scale)).toBeGreaterThanOrEqual(11);
+      }
+    }
+    expect(660 * getZoomView(512, 288, 7, 7, 'horizontal', 0).scale).toBeCloseTo(512);
+  });
 });
 
 it('a seven-letter word shows the bingo overlay with +50 and a haptic', async () => {

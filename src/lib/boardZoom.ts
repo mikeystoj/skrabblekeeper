@@ -5,6 +5,7 @@ import type { Direction } from './types';
 
 export const SQUARE = 44; // Drawn at this size, then scaled
 export const BOARD = SQUARE * BOARD_SIZE;
+const MAX_ZOOM = 32; // Largest square on a phone: a little bigger than on the full board, with plenty of it in view
 const MIN_SQUARE = 8; // A 15-letter word down a small phone still fits
 /** Squares shown before anything is typed, so the view doesn't jump on every letter. */
 const MIN_SPAN = 4;
@@ -28,7 +29,9 @@ export function getZoomView(
   const span = Math.min(Math.max(length + 1, MIN_SPAN), BOARD_SIZE - (across ? col : row));
   const along = across ? width : height;
   const side = across ? height : width;
-  const square = Math.max(MIN_SQUARE, Math.min(SQUARE, along / (span + 2), side / 3));
+  // Wide screens go bigger than MAX_ZOOM when that's what it takes to fill the width
+  const largest = Math.min(SQUARE, Math.max(MAX_ZOOM, width / BOARD_SIZE));
+  const square = Math.max(MIN_SQUARE, Math.min(largest, along / (span + 2), side / 3));
   const scale = square / SQUARE;
   const size = square * BOARD_SIZE;
 
