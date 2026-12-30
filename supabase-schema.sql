@@ -61,22 +61,8 @@ CREATE INDEX idx_user_settings_license_key ON user_settings(license_key);
 ALTER TABLE games ENABLE ROW LEVEL SECURITY;
 ALTER TABLE user_settings ENABLE ROW LEVEL SECURITY;
 
--- Policies: Users can only access their own data via license_key
--- Note: For client-side access, you'll pass license_key in queries
-CREATE POLICY "Users can view own games" ON games
-  FOR SELECT USING (true);
-
-CREATE POLICY "Users can insert own games" ON games
-  FOR INSERT WITH CHECK (true);
-
-CREATE POLICY "Users can view own settings" ON user_settings
-  FOR SELECT USING (true);
-
-CREATE POLICY "Users can insert own settings" ON user_settings
-  FOR INSERT WITH CHECK (true);
-
-CREATE POLICY "Users can update own settings" ON user_settings
-  FOR UPDATE USING (true);
+-- No policies on games or user_settings either: the site reads and writes them through
+-- /api/pro/*, which checks the license key first and uses the service role key.
 
 -- =============================================
 -- Global Stats Table

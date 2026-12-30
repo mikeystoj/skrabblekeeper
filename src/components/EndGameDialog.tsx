@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { ArrowPathIcon, ShareIcon, TrophyIcon } from '@heroicons/react/24/outline';
 import { useGame } from '@/context/GameContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { usePro } from '@/context/ProContext';
+import { boardTiles } from '@/lib/shareableGame';
 import { Dialog } from './Dialog';
 import { EmailSummary } from './EmailSummary';
 import { ShareScores } from './ShareScores';
@@ -20,6 +21,7 @@ export function EndGameDialog({ onClose, getDurationMinutes }: EndGameDialogProp
   const { t } = useLanguage();
   const [sharing, setSharing] = useState(false);
 
+  const tiles = useMemo(() => boardTiles(state.board), [state.board]);
   const ranked = [...state.players].sort((a, b) => b.score - a.score);
   const winner = ranked[0];
 
@@ -37,9 +39,7 @@ export function EndGameDialog({ onClose, getDurationMinutes }: EndGameDialogProp
         winner: winner?.name || null,
         totalTurns: state.players.reduce((sum, p) => sum + p.words.length, 0),
         settings: { ...settings, tileSet: state.tileSet ?? 'en' },
-        boardState: state.board.flatMap((row, r) =>
-          row.flatMap((tile, c) => (tile ? [{ letter: tile.letter, row: r, col: c }] : []))
-        ),
+        boardState: tiles,
       });
     }
     onClose();
@@ -57,7 +57,7 @@ export function EndGameDialog({ onClose, getDurationMinutes }: EndGameDialogProp
         </div>
 
         {sharing ? (
-          <ShareScores onBack={() => setSharing(false)} />
+          <ShareScores players={state.players} tiles={tiles} onBack={() => setSharing(false)} />
         ) : (
           <>
             <div className="min-h-0 overflow-y-auto p-5 space-y-2">

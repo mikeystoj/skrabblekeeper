@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { getTranslations } from '@shared/i18n';
 import { GameHistoryPage } from '@/components/GameHistoryPage';
 import { ProSettingsPage } from '@/components/ProSettingsPage';
+import { shareImage } from '@/lib/shareImage';
 import * as storage from '@/lib/storage';
 import { ctx, Wrapper } from '@/testUtils';
 
@@ -13,35 +14,30 @@ jest.mock('@/lib/api', () => ({
   statsGameCompleted: jest.fn(async () => {}),
 }));
 
-const mockUpsert = jest.fn(async () => ({ error: null }));
+const mockStoreSettings = jest.fn(async () => true);
 const mockGames = [
   {
     id: 'g1',
-    played_at: '2026-12-01T18:00:00Z',
-    duration_minutes: 75,
+    playedAt: '2026-12-01T18:00:00Z',
+    durationMinutes: 75,
     players: [
       { name: 'Ann', score: 120, words: [{ word: 'QUIZ', score: 40, turn: 1 }, { word: 'CAT', score: 5, turn: 2 }] },
       { name: 'Bob', score: 90, words: [{ word: 'DOG', score: 6, turn: 1 }] },
     ],
     winner: 'Ann',
-    total_turns: 12,
+    totalTurns: 12,
     settings: { languages: ['en', 'de'] },
-    board_state: [{ letter: 'Q', row: 7, col: 7 }],
+    boardState: [{ letter: 'Q', row: 7, col: 7 }],
   },
 ];
-jest.mock('@/lib/supabase', () => ({
-  getSupabase: () => ({
-    from: (table: string) => ({
-      select: () => ({
-        eq: () => ({
-          single: async () => ({ data: null, error: { message: 'none' } }),
-          order: () => ({ limit: async () => ({ data: table === 'games' ? mockGames : [], error: null }) }),
-        }),
-      }),
-      upsert: mockUpsert,
-    }),
-  }),
+jest.mock('@/lib/proData', () => ({
+  fetchSettings: async () => ({ settings: null }),
+  storeSettings: (...args: Parameters<typeof mockStoreSettings>) => mockStoreSettings(...args),
+  fetchGames: async () => mockGames,
+  storeGame: async () => true,
 }));
+
+jest.mock('@/lib/shareImage', () => ({ shareImage: jest.fn(async () => {}) }));
 
 const t = getTranslations('en');
 
@@ -74,7 +70,7 @@ it('ProSettings saves timer, languages and custom letters on Save', async () => 
   expect(ctx.pro.settings.timerMinutes).toBe(3);
   expect(ctx.pro.settings.languages).toEqual(['en', 'de']);
   expect(Object.keys(ctx.pro.settings.customLetters)).toContain('Ä');
-  expect(mockUpsert).toHaveBeenCalledTimes(1);
+  expect(mockStoreSettings).toHaveBeenCalledTimes(1);
 });
 
 it('GameHistory shows stats, a card with the winner, top words and the mini board', async () => {
@@ -89,4 +85,20 @@ it('GameHistory shows stats, a card with the winner, top words and the mini boar
   expect(screen.getByText('DE')).toBeTruthy();
   expect(screen.getAllByText('120')).toHaveLength(2); // avg high score + Ann's score
   expect(screen.getByTestId('mini-board')).toBeTruthy();
+});
+
+it('shares a picture of a saved game, not of the current one', async () => {
+  await render(
+    <Wrapper>
+      <GameHistoryPage onClose={jest.fn()} />
+    </Wrapper>,
+  );
+  await fireEvent.press(await screen.findByText(t.app.shareImage));
+  expect(screen.getByText('Ann wins!')).toBeTruthy();
+  await fireEvent.press(screen.getByText(t.app.share));
+  await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
+
+  await fireEvent.press(screen.getByText(t.common.back));
+  expect(screen.queryByText('Ann wins!')).toBeNull();
+  expect(screen.getByText('Top words by Ann:')).toBeTruthy();
 });

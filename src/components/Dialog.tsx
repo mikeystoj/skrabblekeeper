@@ -37,13 +37,15 @@ export function Dialog({ onClose, label, className = 'items-center justify-cente
     <dialog
       ref={ref}
       aria-label={label}
+      // React passes both of these on from a dialog opened inside this one, so check whose they are
       onCancel={(e) => {
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         onClose();
       }}
-      onClose={() => {
+      onClose={(e) => {
         // Some browsers close it themselves on a second Escape
-        if (!ref.current?.open) onClose();
+        if (e.target === e.currentTarget && !ref.current?.open) onClose();
       }}
       onMouseDown={(e) => {
         pressedBackdrop.current = e.target === e.currentTarget;

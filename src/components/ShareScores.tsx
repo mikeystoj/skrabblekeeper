@@ -1,15 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useGame } from '@/context/GameContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { usePro } from '@/context/ProContext';
 import { drawScoreImage, shareCanvas, type ScoreImageFormat } from '@/lib/scoreImage';
+import type { ShareableGame } from '@/lib/shareableGame';
 import { isThemeId } from '@/lib/themes';
 
-/** Pick a shape, see the picture, share it. Shown inside the End Game screen. */
-export function ShareScores({ onBack }: { onBack: () => void }) {
-  const { state } = useGame();
+/** Pick a shape, see the picture, share it. Shown inside a dialog. Redraws if `players` or `tiles` change. */
+export function ShareScores({ players, tiles, onBack }: ShareableGame & { onBack: () => void }) {
   const { isPro, settings } = usePro();
   const { t } = useLanguage();
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -21,7 +20,7 @@ export function ShareScores({ onBack }: { onBack: () => void }) {
     let current = true;
     const target = canvas.current;
     if (!target) return;
-    drawScoreImage(target, state, format, theme, t).then(
+    drawScoreImage(target, { players, tiles }, format, theme, t).then(
       () => current && setStatus('ready'),
       (error) => {
         console.error('Failed to draw scores:', error);
@@ -31,7 +30,7 @@ export function ShareScores({ onBack }: { onBack: () => void }) {
     return () => {
       current = false;
     };
-  }, [state, format, theme, t]);
+  }, [players, tiles, format, theme, t]);
 
   const share = async () => {
     if (!canvas.current) return;

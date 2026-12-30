@@ -1,7 +1,6 @@
 'use client';
 
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { getSupabase } from '@/lib/supabase';
 
 // Duplicated from lib/license.ts on purpose: that module pulls in the server-only admin client.
 export type LicenseSource = 'stripe' | 'app_store' | 'play_store';
@@ -66,6 +65,17 @@ export function normalizeLicenseSource(value: unknown): LicenseSource {
   return value === 'app_store' || value === 'play_store' ? value : 'stripe';
 }
 
+// Settings and games are kept on our server under the license key
+async function proRequest(path: 'settings' | 'games', licenseKey: string, method = 'GET', body?: unknown) {
+  const response = await fetch(`/api/pro/${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${licenseKey}`, 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`Request failed (${response.status})`);
+  return response.json();
+}
+
 const ProContext = createContext<ProContextType | undefined>(undefined);
 
 export function ProProvider({ children }: { children: ReactNode }) {
@@ -79,17 +89,10 @@ export function ProProvider({ children }: { children: ReactNode }) {
 
   const loadSettings = async (key: string) => {
     try {
-      const supabase = getSupabase();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data, error } = await (supabase as any)
-        .from('user_settings')
-        .select('settings')
-        .eq('license_key', key)
-        .single();
-
-      if (!error && data?.settings) {
-        setSettings({ ...defaultSettings, ...data.settings });
-        localStorage.setItem(THEME_KEY, data.settings.theme ?? '');
+      const { settings: saved } = await proRequest('settings', key);
+      if (saved) {
+        setSettings({ ...defaultSettings, ...saved });
+        localStorage.setItem(THEME_KEY, saved.theme ?? '');
       }
     } catch (error) {
       console.error('Failed to load settings:', error);
@@ -115,7 +118,6 @@ export function ProProvider({ children }: { children: ReactNode }) {
       const theme = localStorage.getItem(THEME_KEY);
       if (theme) setSettings((current) => ({ ...current, theme }));
 
-      // Load settings from Supabase
       loadSettings(storedKey);
     }
   }, []);
@@ -153,21 +155,7 @@ export function ProProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(THEME_KEY, updatedSettings.theme ?? '');
 
     try {
-      const supabase = getSupabase();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error } = await (supabase as any)
-        .from('user_settings')
-        .upsert({
-          license_key: licenseKey,
-          settings: updatedSettings,
-          updated_at: new Date().toISOString(),
-        }, {
-          onConflict: 'license_key',
-        });
-
-      if (error) {
-        console.error('Failed to save settings:', error);
-      }
+      await proRequest('settings', licenseKey, 'PUT', { settings: updatedSettings });
     } catch (error) {
       console.error('Failed to save settings:', error);
     }
@@ -178,37 +166,8 @@ export function ProProvider({ children }: { children: ReactNode }) {
 
     setIsLoadingHistory(true);
     try {
-      const supabase = getSupabase();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data, error } = await (supabase as any)
-        .from('games')
-        .select('*')
-        .eq('license_key', licenseKey)
-        .order('played_at', { ascending: false })
-        .limit(50);
-
-      if (!error && data) {
-        const history: GameHistoryEntry[] = data.map((game: {
-          id: string;
-          played_at: string;
-          duration_minutes: number | null;
-          players: GameHistoryEntry['players'];
-          winner: string | null;
-          total_turns: number | null;
-          settings: ProSettings | null;
-          board_state: GameHistoryEntry['boardState'];
-        }) => ({
-          id: game.id,
-          playedAt: game.played_at,
-          durationMinutes: game.duration_minutes,
-          players: game.players,
-          winner: game.winner,
-          totalTurns: game.total_turns,
-          settings: game.settings,
-          boardState: game.board_state,
-        }));
-        setGameHistory(history);
-      }
+      const { games } = await proRequest('games', licenseKey);
+      setGameHistory(games);
     } catch (error) {
       console.error('Failed to load game history:', error);
     }
@@ -232,26 +191,9 @@ export function ProProvider({ children }: { children: ReactNode }) {
     if (!licenseKey) return;
 
     try {
-      const supabase = getSupabase();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error } = await (supabase as any)
-        .from('games')
-        .insert({
-          license_key: licenseKey,
-          duration_minutes: gameData.durationMinutes,
-          players: gameData.players,
-          winner: gameData.winner,
-          total_turns: gameData.totalTurns,
-          settings: gameData.settings,
-          board_state: gameData.boardState,
-        });
-
-      if (error) {
-        console.error('Failed to save game:', error);
-      } else {
-        // Refresh history
-        loadGameHistory();
-      }
+      await proRequest('games', licenseKey, 'POST', gameData);
+      // Refresh history
+      loadGameHistory();
     } catch (error) {
       console.error('Failed to save game:', error);
     }

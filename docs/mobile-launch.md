@@ -309,24 +309,18 @@ variable, but the hard-coded default avoids "project not configured" errors.)
 
 ### 17. Set the app's environment variables on EAS
 
-The app reads five public values. Set each for all three environments (the build profiles in
-`mobile/eas.json` use `development`, `preview` and `production`). Get the Supabase values from
-Supabase → **Project Settings → API** (the project URL and the **anon public** key, the same
-ones the website uses as `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`).
+The app reads three public values. Set each for all three environments (the build profiles in
+`mobile/eas.json` use `development`, `preview` and `production`).
 
 ```bash
 cd mobile
 eas env:create --name EXPO_PUBLIC_API_BASE_URL --value https://www.skrabblekeeper.com \
   --environment development --environment preview --environment production --visibility plaintext
-eas env:create --name EXPO_PUBLIC_SUPABASE_URL --value https://YOURPROJECT.supabase.co \
-  --environment development --environment preview --environment production --visibility plaintext
-eas env:create --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value YOUR_ANON_KEY \
-  --environment development --environment preview --environment production --visibility plaintext
 eas env:create --name EXPO_PUBLIC_RC_IOS_KEY --value appl_XXXXXXXX \
   --environment development --environment preview --environment production --visibility plaintext
 eas env:create --name EXPO_PUBLIC_RC_ANDROID_KEY --value goog_XXXXXXXX \
   --environment development --environment preview --environment production --visibility plaintext
-eas env:list --environment production   # check all five are there
+eas env:list --environment production   # check all three are there
 ```
 
 (Use `plaintext`, not `secret`: `EXPO_PUBLIC_*` values are built into the app and are public

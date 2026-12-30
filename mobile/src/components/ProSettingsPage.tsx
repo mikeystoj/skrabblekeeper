@@ -16,7 +16,7 @@ import { FlagIcon } from './FlagIcon';
 import { SlidePage } from './SlidePage';
 import { useModalStyles } from './ui';
 
-// Port of the web ProSettings: edits a local copy, saved to Supabase on Save.
+// Port of the web ProSettings: edits a local copy, saved to our server on Save.
 export function ProSettingsPage({ onClose }: { onClose: () => void }) {
   const theme = useTheme();
   const styles = useStyles();
