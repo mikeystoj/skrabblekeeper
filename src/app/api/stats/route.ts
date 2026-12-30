@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSupabase } from '@/lib/supabase';
+import { getSupabaseAdmin } from '@/lib/supabase';
 
 // GET - Retrieve global stats
 export async function GET() {
   try {
-    const supabase = getSupabase();
+    const supabase = getSupabaseAdmin();
     if (!supabase) {
       return NextResponse.json({ error: 'Database not configured' }, { status: 500 });
     }
@@ -24,7 +24,10 @@ export async function GET() {
       );
     }
 
-    return NextResponse.json(data);
+    // The name belongs to a real player, so it stays out of this public response
+    const stats = { ...data };
+    delete stats.highest_game_winner;
+    return NextResponse.json(stats);
   } catch (error) {
     console.error('Stats API error:', error);
     return NextResponse.json(
@@ -37,7 +40,7 @@ export async function GET() {
 // PATCH - Increment game started counter
 export async function PATCH() {
   try {
-    const supabase = getSupabase();
+    const supabase = getSupabaseAdmin();
     if (!supabase) {
       return NextResponse.json({ error: 'Database not configured' }, { status: 500 });
     }
@@ -87,7 +90,7 @@ export async function PATCH() {
 export async function POST(request: NextRequest) {
   try {
     const gameData = await request.json();
-    const supabase = getSupabase();
+    const supabase = getSupabaseAdmin();
 
     // Calculate stats from the game
     const {
