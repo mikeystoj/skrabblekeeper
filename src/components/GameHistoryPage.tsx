@@ -6,8 +6,11 @@ import { useLanguage } from '@/context/LanguageContext';
 import {
   TrophyIcon,
   ChartBarIcon,
+  ShareIcon,
 } from '@heroicons/react/24/outline';
+import { Dialog } from './Dialog';
 import { MiniBoard } from './MiniBoard';
+import { ShareScores } from './ShareScores';
 import { SlidePage } from './SlidePage';
 
 function formatDate(dateString: string): string {
@@ -30,7 +33,9 @@ function formatDuration(minutes: number | null): string {
 }
 
 function GameCard({ game }: { game: GameHistoryEntry }) {
+  const { t } = useLanguage();
   const [showBoard, setShowBoard] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const sortedPlayers = [...game.players].sort((a, b) => b.score - a.score);
   const winner = sortedPlayers[0];
 
@@ -133,7 +138,30 @@ function GameCard({ game }: { game: GameHistoryEntry }) {
             </div>
           </div>
         )}
+
+        {!!game.boardState?.length && (
+          <button
+            type="button"
+            onClick={() => setSharing(true)}
+            className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-line px-3 text-sm font-medium text-primary hover:bg-surface"
+          >
+            <ShareIcon className="w-4 h-4" />
+            {t.app.shareImage}
+          </button>
+        )}
       </div>
+
+      {sharing && game.boardState && (
+        <Dialog label={t.app.shareImage} onClose={() => setSharing(false)}>
+          <div className="bg-paper rounded-xl shadow-xl max-w-sm w-full max-h-full overflow-hidden flex flex-col">
+            <div className="bg-primary px-5 py-4">
+              <h2 className="text-lg font-bold text-on-primary">{t.app.shareImage}</h2>
+              <p className="text-on-primary/70 text-sm">{formatDate(game.playedAt)}</p>
+            </div>
+            <ShareScores players={game.players} tiles={game.boardState} onBack={() => setSharing(false)} />
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }

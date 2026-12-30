@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { getTranslations } from '@shared/i18n';
 import { GameHistoryPage } from '@/components/GameHistoryPage';
 import { ProSettingsPage } from '@/components/ProSettingsPage';
+import { shareImage } from '@/lib/shareImage';
 import * as storage from '@/lib/storage';
 import { ctx, Wrapper } from '@/testUtils';
 
@@ -35,6 +36,8 @@ jest.mock('@/lib/proData', () => ({
   fetchGames: async () => mockGames,
   storeGame: async () => true,
 }));
+
+jest.mock('@/lib/shareImage', () => ({ shareImage: jest.fn(async () => {}) }));
 
 const t = getTranslations('en');
 
@@ -82,4 +85,20 @@ it('GameHistory shows stats, a card with the winner, top words and the mini boar
   expect(screen.getByText('DE')).toBeTruthy();
   expect(screen.getAllByText('120')).toHaveLength(2); // avg high score + Ann's score
   expect(screen.getByTestId('mini-board')).toBeTruthy();
+});
+
+it('shares a picture of a saved game, not of the current one', async () => {
+  await render(
+    <Wrapper>
+      <GameHistoryPage onClose={jest.fn()} />
+    </Wrapper>,
+  );
+  await fireEvent.press(await screen.findByText(t.app.shareImage));
+  expect(screen.getByText('Ann wins!')).toBeTruthy();
+  await fireEvent.press(screen.getByText(t.app.share));
+  await waitFor(() => expect(shareImage).toHaveBeenCalledTimes(1));
+
+  await fireEvent.press(screen.getByText(t.common.back));
+  expect(screen.queryByText('Ann wins!')).toBeNull();
+  expect(screen.getByText('Top words by Ann:')).toBeTruthy();
 });

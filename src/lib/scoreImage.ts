@@ -1,7 +1,7 @@
 import { BOARD_LAYOUT, BOARD_SIZE } from './constants';
 import type { Translations } from './i18n';
+import type { ShareableGame } from './shareableGame';
 import { palettes, type ThemeId } from './themes';
-import type { GameState } from './types';
 
 export type ScoreImageFormat = 'story' | 'grid';
 
@@ -22,10 +22,10 @@ async function loadLightLogo(): Promise<HTMLImageElement> {
   return image;
 }
 
-/** Draws the picture people share at the end of a game. */
+/** Draws the picture of a finished game that people share. */
 export async function drawScoreImage(
   canvas: HTMLCanvasElement,
-  state: GameState,
+  { players, tiles }: ShareableGame,
   format: ScoreImageFormat,
   theme: ThemeId,
   t: Translations
@@ -44,7 +44,7 @@ export async function drawScoreImage(
   if (!ctx) throw new Error('No canvas');
   const p = palettes[theme];
   const story = format === 'story';
-  const ranked = [...state.players].sort((a, b) => b.score - a.score);
+  const ranked = [...players].sort((a, b) => b.score - a.score);
   const top = ranked[0]?.score ?? 0;
   const tie = ranked.filter((player) => player.score === top).length > 1;
 
@@ -103,12 +103,14 @@ export async function drawScoreImage(
   const colors = {
     TW: p.primary, DW: p.primaryMid, STAR: p.primaryMid, TL: p.tripleLetter, DL: p.doubleLetter, none: p.square,
   };
-  state.board.forEach((squares, r) =>
-    squares.forEach((tile, c) => {
+  const letters = new Map(tiles.map((tile) => [`${tile.row}-${tile.col}`, tile.letter]));
+  BOARD_LAYOUT.forEach((squares, r) =>
+    squares.forEach((bonus, c) => {
+      const letter = letters.get(`${r}-${c}`);
       const x = left + inset + c * cell;
       const cy = y + inset + r * cell;
-      box(x + 1.5, cy + 1.5, cell - 3, cell - 3, 4, tile ? p.onPrimary : colors[BOARD_LAYOUT[r][c] ?? 'none']);
-      if (tile) text(tile.letter.toUpperCase(), x + cell / 2, cy + cell / 2 + 2, cell * 0.66, 700, p.primary, 'center');
+      box(x + 1.5, cy + 1.5, cell - 3, cell - 3, 4, letter ? p.onPrimary : colors[bonus ?? 'none']);
+      if (letter) text(letter.toUpperCase(), x + cell / 2, cy + cell / 2 + 2, cell * 0.66, 700, p.primary, 'center');
     })
   );
   y += boardSize + gap;

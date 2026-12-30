@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { boardTiles } from '@shared/shareableGame';
 import { useGame } from '@/context/GameContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { usePro } from '@/context/ProContext';
@@ -38,12 +39,6 @@ export function EndGameModal({ isOpen, onClose, getDurationMinutes }: Props) {
 
   const finish = (saveToHistory: boolean, next: 'FULL_NEW_GAME' | 'NEW_GAME' = 'FULL_NEW_GAME') => {
     if (saveToHistory) {
-      const boardState: { letter: string; row: number; col: number }[] = [];
-      state.board.forEach((row, r) =>
-        row.forEach((tile, c) => {
-          if (tile && typeof tile === 'object' && 'letter' in tile) boardState.push({ letter: tile.letter, row: r, col: c });
-        }),
-      );
       // Fire and forget: it never throws but can be slow, so don't hold the reset up.
       void saveGame({
         durationMinutes: getDurationMinutes(),
@@ -55,7 +50,7 @@ export function EndGameModal({ isOpen, onClose, getDurationMinutes }: Props) {
         winner: winner?.name || null,
         totalTurns: state.players.reduce((sum, p) => sum + p.words.length, 0),
         settings: { ...settings, tileSet: state.tileSet ?? 'en' },
-        boardState,
+        boardState: boardTiles(state.board),
       });
     }
     close();
@@ -77,7 +72,7 @@ export function EndGameModal({ isOpen, onClose, getDurationMinutes }: Props) {
             <Text style={styles.sub}>{t.endGameModal.title}</Text>
           </View>
           {sharing ? (
-            <ShareScores onBack={() => setSharing(false)} />
+            <ShareScores players={state.players} tiles={boardTiles(state.board)} onBack={() => setSharing(false)} />
           ) : (
             <>
               <ScrollView style={styles.scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">

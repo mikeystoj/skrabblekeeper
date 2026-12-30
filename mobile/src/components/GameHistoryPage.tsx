@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect } from 'react';
-import { ActivityIndicator, FlatList, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLanguage } from '@/context/LanguageContext';
 import { usePro, type GameHistoryEntry } from '@/context/ProContext';
 import { makeStyles, useTheme } from '@/context/ThemeContext';
 import { alpha } from '@/theme';
 import { MiniBoard } from './MiniBoard';
+import { ShareScores } from './ShareScores';
 import { SlidePage } from './SlidePage';
 
 function formatDate(dateString: string): string {
@@ -26,7 +27,8 @@ function formatDuration(minutes: number | null): string {
   return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
 }
 
-function GameCard({ game }: { game: GameHistoryEntry }) {
+function GameCard({ game, onShare }: { game: GameHistoryEntry; onShare: () => void }) {
+  const { t } = useLanguage();
   const theme = useTheme();
   const styles = useStyles();
   const sortedPlayers = [...game.players].sort((a, b) => b.score - a.score);
@@ -89,6 +91,13 @@ function GameCard({ game }: { game: GameHistoryEntry }) {
             </View>
           </View>
         )}
+
+        {hasBoard && (
+          <Pressable accessibilityRole="button" style={styles.share} onPress={onShare}>
+            <Ionicons name="share-social-outline" size={18} color={theme.colors.primary} />
+            <Text style={styles.shareText}>{t.app.shareImage}</Text>
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -100,6 +109,7 @@ export function GameHistoryPage({ onClose }: { onClose: () => void }) {
   const styles = useStyles();
   const { isPro, gameHistory, isLoadingHistory, loadGameHistory } = usePro();
   const { t } = useLanguage();
+  const [sharing, setSharing] = useState<GameHistoryEntry | null>(null);
 
   useEffect(() => {
     if (isPro) void loadGameHistory();
@@ -113,7 +123,7 @@ export function GameHistoryPage({ onClose }: { onClose: () => void }) {
         )
       : 0;
 
-  return (
+  const history = (
     <SlidePage title={t.gameHistory.title} onBack={onClose} scroll={false}>
       <View style={styles.stats}>
         <View style={styles.stat}>
@@ -142,11 +152,28 @@ export function GameHistoryPage({ onClose }: { onClose: () => void }) {
           contentContainerStyle={styles.listContent}
           data={gameHistory}
           keyExtractor={(g) => g.id}
-          renderItem={({ item }) => <GameCard game={item} />}
+          renderItem={({ item }) => <GameCard game={item} onShare={() => setSharing(item)} />}
           initialNumToRender={5}
         />
       )}
     </SlidePage>
+  );
+
+  // Laid over the list, so the list keeps its place. Not a Modal: the menu already is one, and
+  // iOS has trouble with two.
+  return (
+    <View style={styles.flex}>
+      <View style={styles.flex} accessibilityElementsHidden={!!sharing} importantForAccessibility={sharing ? 'no-hide-descendants' : 'auto'}>
+        {history}
+      </View>
+      {sharing && (
+        <View style={StyleSheet.absoluteFill}>
+          <SlidePage title={t.app.shareImage} subtitle={formatDate(sharing.playedAt)} onBack={() => setSharing(null)}>
+            <ShareScores players={sharing.players} tiles={sharing.boardState ?? []} onBack={() => setSharing(null)} />
+          </SlidePage>
+        </View>
+      )}
+    </View>
   );
 }
 
@@ -183,5 +210,10 @@ const useStyles = makeStyles((theme) => ({
   medium: { fontFamily: theme.fontFamily.medium },
   score: { fontFamily: theme.fontFamily.bold, fontSize: 15, color: theme.colors.primary },
   boardWrap: { alignItems: 'center', marginTop: 6 },
+  share: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12,
+    borderWidth: 1, borderColor: theme.colors.border, borderRadius: 8, marginTop: 8,
+  },
+  shareText: { fontFamily: theme.fontFamily.medium, fontSize: 14, color: theme.colors.primary, flexShrink: 1 },
   topWords: { marginTop: 6, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.colors.surface },
 }));

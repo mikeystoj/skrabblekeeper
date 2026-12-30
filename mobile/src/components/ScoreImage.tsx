@@ -1,6 +1,6 @@
 import { forwardRef, type ComponentRef } from 'react';
 import { Text, View } from 'react-native';
-import type { GameState } from '@shared/types';
+import type { ShareableGame } from '@shared/shareableGame';
 import { useLanguage } from '@/context/LanguageContext';
 import { makeStyles } from '@/context/ThemeContext';
 import { alpha } from '@/theme';
@@ -17,17 +17,16 @@ export const SCORE_IMAGE_SIZE: Record<ScoreImageFormat, { width: number; height:
 };
 export const SCORE_IMAGE_SCALE = 3;
 
-/** The picture people share at the end of a game. */
-export const ScoreImage = forwardRef<ComponentRef<typeof View>, { state: GameState; format: ScoreImageFormat }>(function ScoreImage(
-  { state, format },
+/** The picture of a finished game that people share. */
+export const ScoreImage = forwardRef<ComponentRef<typeof View>, ShareableGame & { format: ScoreImageFormat }>(function ScoreImage(
+  { players, tiles, format },
   ref,
 ) {
   const styles = useStyles();
   const { t } = useLanguage();
-  const ranked = [...state.players].sort((a, b) => b.score - a.score);
+  const ranked = [...players].sort((a, b) => b.score - a.score);
   const top = ranked[0]?.score ?? 0;
   const tie = ranked.filter((p) => p.score === top).length > 1;
-  const tiles = state.board.flatMap((row, r) => row.flatMap((tile, c) => (tile ? [{ letter: tile.letter, row: r, col: c }] : [])));
   const story = format === 'story';
 
   const title = (
@@ -55,8 +54,8 @@ export const ScoreImage = forwardRef<ComponentRef<typeof View>, { state: GameSta
         <MiniBoard boardState={tiles} width={story ? 288 : 280} />
       </View>
       <View style={styles.scores}>
-        {ranked.map((p) => (
-          <View key={p.id} style={[styles.score, p.score === top && styles.winner]}>
+        {ranked.map((p, i) => (
+          <View key={i} style={[styles.score, p.score === top && styles.winner]}>
             <Text style={[styles.name, p.score === top && styles.winnerText]} numberOfLines={1}>{p.name}</Text>
             <Text style={[styles.points, p.score === top && styles.winnerText]}>{p.score}</Text>
           </View>

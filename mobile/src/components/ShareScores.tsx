@@ -1,17 +1,16 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, Text, View, useWindowDimensions } from 'react-native';
-import { useGame } from '@/context/GameContext';
+import type { ShareableGame } from '@shared/shareableGame';
 import { useLanguage } from '@/context/LanguageContext';
 import { makeStyles } from '@/context/ThemeContext';
 import { shareImage } from '@/lib/shareImage';
 import { ScoreImage, SCORE_IMAGE_SCALE, SCORE_IMAGE_SIZE, type ScoreImageFormat } from './ScoreImage';
 import { useModalStyles } from './ui';
 
-/** Pick a shape, see the picture, share it. Shown inside the End Game screen. */
-export function ShareScores({ onBack }: { onBack: () => void }) {
+/** Pick a shape, see the picture, share it. Shown at the end of a game and from the history. */
+export function ShareScores({ players, tiles, onBack }: ShareableGame & { onBack: () => void }) {
   const styles = useStyles();
   const modalStyles = useModalStyles();
-  const { state } = useGame();
   const { t } = useLanguage();
   const { height: screen } = useWindowDimensions();
   const [format, setFormat] = useState<ScoreImageFormat>('story');
@@ -55,7 +54,7 @@ export function ShareScores({ onBack }: { onBack: () => void }) {
         <View style={{ width: width * scale, height: height * scale }}>
           {/* Drawn at full size and only shown smaller, so the shared picture stays sharp */}
           <View style={{ width, height, transform: [{ scale }], transformOrigin: 'top left' }}>
-            <ScoreImage ref={image} state={state} format={format} />
+            <ScoreImage ref={image} players={players} tiles={tiles} format={format} />
           </View>
         </View>
       </View>
