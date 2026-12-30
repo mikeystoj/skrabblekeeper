@@ -27,7 +27,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     package: 'com.skrabblekeeper.app',
     adaptiveIcon: {
       foregroundImage: './assets/adaptive-icon.png',
-      backgroundColor: '#faf8f5',
+      backgroundColor: '#1e3a5f',
     },
   },
   plugins: [
