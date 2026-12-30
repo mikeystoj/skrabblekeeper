@@ -349,10 +349,9 @@ eas build --profile development --platform ios       # and/or --platform android
 
 **If the first iOS build fails** in the "Install pods" or Xcode build step:
 - Open the build on expo.dev and read the first red error in the logs.
-- `react-native-purchases` v12 pulls RevenueCat's iOS SDK through Swift Package Manager / pods.
-  Errors that mention `RevenueCat`, `PurchasesHybridCommon` or "package resolution" are usually
-  fixed by rebuilding with a clean cache: `eas build --profile development --platform ios
-  --clear-cache`.
+- Keep `react-native-purchases` on version 11. Version 12 dropped CocoaPods, which Expo builds
+  still use, so its iPhone build fails at "Install pods".
+- To test a fix without an Apple sign-in, run `eas build --profile simulator --platform ios`.
 - Run `npx expo-doctor` in `mobile/` and fix anything it reports (`npx expo install --fix`
   aligns package versions).
 - Check RevenueCat's React Native installation docs for the Xcode version they currently
