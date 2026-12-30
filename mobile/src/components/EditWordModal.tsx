@@ -81,8 +81,8 @@ function EditWordCard({ wordId, onClose }: { wordId: string; onClose: () => void
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-      <Pressable style={modalStyles.backdrop} onPress={onClose}>
-        <Pressable style={modalStyles.card} onPress={() => {}}>
+      <Pressable accessible={false} style={modalStyles.backdrop} onPress={onClose}>
+        <Pressable accessible={false} style={modalStyles.card} onPress={() => {}}>
           <View style={modalStyles.header}>
             <Text style={modalStyles.title}>{t.app.editWord}</Text>
             <Text style={styles.sub} numberOfLines={1}>{player?.name}</Text>

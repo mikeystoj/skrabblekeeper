@@ -65,8 +65,8 @@ export function EndGameModal({ isOpen, onClose, getDurationMinutes }: Props) {
   return (
     <Modal visible={isOpen} transparent animationType="fade" onRequestClose={close}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-      <Pressable style={modalStyles.backdrop} onPress={close}>
-        <Pressable style={modalStyles.card} onPress={() => {}}>
+      <Pressable accessible={false} style={modalStyles.backdrop} onPress={close}>
+        <Pressable accessible={false} style={modalStyles.card} onPress={() => {}}>
           <View style={modalStyles.header}>
             <Text style={modalStyles.title}>{t.gameControls.endGame}</Text>
             <Text style={styles.sub}>{t.endGameModal.title}</Text>
