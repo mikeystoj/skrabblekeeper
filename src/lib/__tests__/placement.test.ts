@@ -9,7 +9,7 @@ import {
   faceValuePreview,
   type Board,
 } from '../placement';
-import { getLetterValue } from '../scoring';
+import { getLetterValue, showBlanksAsCapitals } from '../scoring';
 import { TILE_SETS } from '../tileSets';
 import { ALPHABET, BOARD_SIZE } from '../constants';
 
@@ -90,5 +90,28 @@ describe('placement', () => {
 
   it('face value preview', () => {
     expect(faceValuePreview('cAT', en)).toBe(2);
+  });
+});
+
+describe('showBlanksAsCapitals', () => {
+  it('shows blanks as capitals and leaves ß alone', () => {
+    expect(showBlanksAsCapitals('cAt')).toBe('CAT');
+    expect(showBlanksAsCapitals('STRAßE')).toBe('STRAßE');
+  });
+});
+
+describe('filterWordInput keeps blanks when letters around them change', () => {
+  const edit = (raw: string, previous: string) => filterWordInput(raw, previous, [...ALPHABET, 'ß'], BOARD_SIZE);
+
+  it.each([
+    ['deleting a letter before the blank', 'CAT', 'HcAT', 'cAT'],
+    ['adding a letter before the blank', 'SCAT', 'cAT', 'ScAT'],
+    ['deleting a letter after the blank', 'CT', 'cAT', 'cT'],
+    ['deleting between two blanks', 'CT', 'cAt', 'ct'],
+    ['typing over the blank', 'BAT', 'cAT', 'BAT'],
+    ['deleting the blank', 'AT', 'cAT', 'AT'],
+    ['deleting before ß', 'AßE', 'TAßE', 'AßE'],
+  ])('%s', (_, raw, previous, expected) => {
+    expect(edit(raw, previous)).toBe(expected);
   });
 });

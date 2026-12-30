@@ -22,7 +22,7 @@ import {
   isBoardEmpty,
   refineDirection,
 } from '@shared/placement';
-import { isBlankTile } from '@shared/scoring';
+import { isBlankTile, showBlanksAsCapitals } from '@shared/scoring';
 import type { Direction } from '@shared/types';
 import { useLanguage } from '@/context/LanguageContext';
 import { usePro } from '@/context/ProContext';
@@ -308,7 +308,7 @@ export function PlaceWordSheet({
           <TextInput
             ref={inputRef}
             testID="word-input"
-            value={word}
+            value={showBlanksAsCapitals(word)}
             onChangeText={handleChangeText}
             onSubmitEditing={handleSubmit}
             placeholder="Type letters..."
