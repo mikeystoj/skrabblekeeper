@@ -452,11 +452,11 @@ real build. TestFlight purchases are also free sandbox purchases.
 | --- | --- | --- |
 | iPhone 6.9" | 1320 × 2868 (or 1290 × 2796) | Yes |
 | iPhone 6.5" | 1284 × 2778 (or 1242 × 2688) | Only if you don't upload 6.9"; uploading both is safe |
-| iPad 13" | 2064 × 2752 (or 2048 × 2732) | Yes, because `supportsTablet` is `true` in `mobile/app.config.ts` |
+| iPad 13" | 2064 × 2752 (or 2048 × 2732) | No, because `supportsTablet` is `false` in `mobile/app.config.ts` |
 
-If you don't want to make iPad screenshots, set `supportsTablet: false` in
-`mobile/app.config.ts` before the production build. The app then runs on iPad only in iPhone
-compatibility mode, and Apple doesn't ask for iPad screenshots.
+Version 1 is iPhone only. On an iPad the app runs in iPhone compatibility mode. To support iPad
+later, set `supportsTablet: true`, test the layout and add iPad screenshots. Apple doesn't normally
+allow removing iPad support once it has shipped.
 
 **Google Play:**
 - Phone screenshots: 2–8, portrait 9:16, at least 1080 px wide recommended (for example
@@ -469,8 +469,7 @@ compatibility mode, and Apple doesn't ask for iPad screenshots.
 1. Build a simulator version: `eas build --profile development-simulator --platform ios`
    (this profile is already in `mobile/eas.json`). When it finishes, choose to install it on
    the simulator, or download it and drag the `.app` onto a running simulator.
-2. Open Simulator → **File → Open Simulator** → pick an iPhone **Pro Max** model (6.9") and,
-   for iPad, an **iPad Pro 13-inch**.
+2. Open Simulator → **File → Open Simulator** → pick an iPhone **Pro Max** model (6.9").
 3. Run `npx expo start` in `mobile/`, press `i`, set up a nice-looking game (3–4 players, a few
    words on the board, the scoreboard, the Pro screen).
 4. Press **Cmd + S** in Simulator to save a full-resolution screenshot to the Desktop. These are
