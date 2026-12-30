@@ -234,5 +234,5 @@ No ads: answer **No** to "Does your app contain ads?".
 ## What's New (version 1.0.0)
 
 ```
-First release of Skrabble Keeper for iPhone, iPad and Android.
+First release of Skrabble Keeper for iPhone and Android.
 ```

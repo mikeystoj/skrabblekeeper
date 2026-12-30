@@ -14,7 +14,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   icon: './assets/icon.png',
   ios: {
     bundleIdentifier: 'com.skrabblekeeper.app',
-    supportsTablet: true,
+    supportsTablet: false,
     config: {
       usesNonExemptEncryption: false,
     },
