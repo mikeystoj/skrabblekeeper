@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, Vi
 import { filterWordInput } from '@shared/placement';
 import { getDependentWord, getWordPlacement, planWordEdit, type WordEditError } from '@shared/wordEdits';
 import { BOARD_SIZE } from '@shared/constants';
+import { showBlanksAsCapitals } from '@shared/scoring';
 import { useGame } from '@/context/GameContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { makeStyles } from '@/context/ThemeContext';
@@ -91,7 +92,7 @@ function EditWordCard({ wordId, onClose }: { wordId: string; onClose: () => void
               <TextInput
                 testID="edit-word-input"
                 accessibilityLabel={t.app.editWord}
-                value={text.toUpperCase()}
+                value={showBlanksAsCapitals(text)}
                 onChangeText={(v) => {
                   setText(filterWordInput(v, text, [...baseLetters, ...extraLetters], BOARD_SIZE));
                   setTypedScore(null);

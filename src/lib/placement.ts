@@ -520,31 +520,22 @@ export function getPreviewSquares(
 // Keep blanks (lowercase letters already in the word), uppercase new input, drop disallowed characters
 export function filterWordInput(raw: string, previous: string, allowed: Iterable<string>, maxLength: number): string {
   const validChars = new Set(allowed);
-  let filtered = '';
+  const same = (i: number, j: number) => raw[i].toUpperCase() === previous[j].toUpperCase();
+  const shorter = Math.min(raw.length, previous.length);
 
-  // We need to preserve existing blank tiles (lowercase) while converting new input to uppercase
-  // Compare character by character with current word to preserve blanks
-  for (let i = 0; i < raw.length; i++) {
-    const char = raw[i];
-    const upperChar = char.toUpperCase();
+  // An edit changes one stretch of the word. The letters before and after it are the ones
+  // already there, so they stay as they were even when they have moved along.
+  let start = 0;
+  while (start < shorter && same(start, start)) start++;
+  let end = 0;
+  while (end < shorter - start && same(raw.length - 1 - end, previous.length - 1 - end)) end++;
 
-    // Check if this position had a blank tile in the original word
-    // (blank tiles are lowercase in our word state)
-    if (i < previous.length && previous[i] === previous[i].toLowerCase() && previous[i] !== previous[i].toUpperCase()) {
-      // This was a blank tile - keep it if the letter matches
-      if (previous[i].toUpperCase() === upperChar) {
-        filtered += previous[i]; // Keep the lowercase (blank) version
-        continue;
-      }
-    }
+  const typed = [...raw.slice(start, raw.length - end)]
+    .map((char) => char.toUpperCase())
+    .filter((char) => validChars.has(char))
+    .join('');
 
-    // For new/changed characters, convert to uppercase (regular tiles)
-    if (validChars.has(upperChar)) {
-      filtered += upperChar;
-    }
-  }
-
-  return filtered.slice(0, maxLength);
+  return (previous.slice(0, start) + typed + previous.slice(previous.length - end)).slice(0, maxLength);
 }
 
 // Face value of a typed word ("+N" preview): blanks (lowercase) are worth 0, no board multipliers

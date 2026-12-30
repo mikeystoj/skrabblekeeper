@@ -190,6 +190,10 @@ export function calculateAllWordsScore(
 export const isBlankTile = (letter: string) =>
   letter === letter.toLowerCase() && letter !== letter.toUpperCase() && letter.toUpperCase().length === 1;
 
+/** How a typed word is shown: blanks as capitals, ß left alone (its capital would be SS). */
+export const showBlanksAsCapitals = (word: string) =>
+  [...word].map((letter) => (isBlankTile(letter) ? letter.toUpperCase() : letter)).join('');
+
 /**
  * Calculate score for a single word with context about which tiles are new
  * Multipliers only apply to newly placed tiles

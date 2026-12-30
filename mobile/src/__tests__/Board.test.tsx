@@ -212,6 +212,15 @@ describe('getZoomView', () => {
       expect(at(v, endRow, 'y')).toBeLessThanOrEqual(h + 0.01);
     }
   });
+
+  it('shows at least 11 columns on a phone, and fills a wide area', () => {
+    for (const w of [360, 393, 412]) {
+      for (const dir of ['horizontal', 'vertical'] as const) {
+        expect(w / (44 * getZoomView(w, 400, 7, 7, dir, 0).scale)).toBeGreaterThanOrEqual(11);
+      }
+    }
+    expect(660 * getZoomView(512, 288, 7, 7, 'horizontal', 0).scale).toBeCloseTo(512);
+  });
 });
 
 it('a seven-letter word shows the bingo overlay with +50 and a haptic', async () => {
@@ -228,18 +237,23 @@ it('a seven-letter word shows the bingo overlay with +50 and a haptic', async ()
   expect(screen.queryByText('LEGENDARY!')).toBeNull();
 });
 
-it('blank tile: "?" then C adds a lowercase c worth 0', async () => {
+it('blank tile: "?" then C shows a capital C worth 0', async () => {
   await setup();
   await fireEvent.press(screen.getByTestId('sq-7-7'));
   await fireEvent.press(screen.getByText('?'));
   await fireEvent.press(screen.getByTestId('blank-letter-C'));
-  expect(screen.getByTestId('word-input').props.value).toBe('c');
+  expect(screen.getByTestId('word-input').props.value).toBe('C');
   // preview on the board shows the blank with value 0
   const sq = screen.getByTestId('zoom-7-7');
   expect(within(sq).getByText('C')).toBeTruthy();
   expect(within(sq).getByText('0')).toBeTruthy();
   // the word preview tile too
   expect(within(screen.getByTestId('preview-tile-0')).getByText('0')).toBeTruthy();
+  // typing on from the capital keeps the first letter a blank
+  await fireEvent.changeText(screen.getByTestId('word-input'), 'CA');
+  expect(screen.getByTestId('word-input').props.value).toBe('CA');
+  expect(within(screen.getByTestId('zoom-7-7')).getByText('0')).toBeTruthy();
+  expect(within(screen.getByTestId('zoom-7-8')).getByText('1')).toBeTruthy();
 });
 
 it('tapping a pending tile removes it', async () => {
